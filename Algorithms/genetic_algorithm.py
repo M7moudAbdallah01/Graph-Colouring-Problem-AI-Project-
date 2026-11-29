@@ -1,6 +1,6 @@
 import random
 import time
-
+ 
 POPULATION_SIZE = 20
 MAX_GENERATIONS = 100
 MUTATION_RATE = 0.1

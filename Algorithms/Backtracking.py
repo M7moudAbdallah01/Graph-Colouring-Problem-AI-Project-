@@ -1,5 +1,5 @@
 import time
-
+ 
 
 def is_safe(graph, vertex, color, coloring):
     for neighbor in graph[vertex]:
