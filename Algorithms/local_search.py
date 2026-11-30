@@ -1,5 +1,5 @@
 import random
-from genetic_algorithm import calculate_conflicts
+from .genetic_algorithm import calculate_conflicts
 
  
 def local_search(chromosome, edges, k, max_iterations=100):

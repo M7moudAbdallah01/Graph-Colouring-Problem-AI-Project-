@@ -1,3 +1,4 @@
+
 import tkinter as tk
 from tkinter import messagebox
 import math
@@ -32,21 +33,14 @@ class ParameterTuning(tk.Frame):
         self.on_back = on_back
         self.on_run = on_run
 
-        # Default algorithm parameters
-        is_genetic = algorithm == "Genetic Algorithm"
+        # Default GA / MA parameters
+        self.population_var = tk.StringVar(value="20")
+        self.generations_var = tk.StringVar(value="100")
+        self.mutation_var = tk.StringVar(value="0.1")
+        self.crossover_var = tk.StringVar(value="0.8")
+        self.retries_var = tk.StringVar(value="5")
 
-        self.population_var = tk.StringVar(
-            value="80" if is_genetic else "70"
-        )
-
-        self.generations_var = tk.StringVar(
-            value="250" if is_genetic else "180"
-        )
-
-        self.mutation_var = tk.StringVar(
-            value="0.08" if is_genetic else "0.07"
-        )
-
+        # MA-specific parameter
         self.local_steps_var = tk.StringVar(value="35")
 
         self.build_ui()
@@ -156,15 +150,15 @@ class ParameterTuning(tk.Frame):
             "Population Size",
             self.population_var,
             1,
-            "Number of candidate solutions in each generation."
+            "Number of candidate solutions in each generation. Default: 20"
         )
 
         self._field(
             settings,
-            "Generations",
+            "Max Generations",
             self.generations_var,
             2,
-            "Maximum number of evolutionary iterations."
+            "Maximum number of evolutionary iterations. Default: 100"
         )
 
         self._field(
@@ -172,7 +166,23 @@ class ParameterTuning(tk.Frame):
             "Mutation Rate (0 - 1)",
             self.mutation_var,
             3,
-            "Probability of mutation for each individual gene."
+            "Probability of mutation for each gene. Default: 0.1"
+        )
+
+        self._field(
+            settings,
+            "Crossover Rate (0 - 1)",
+            self.crossover_var,
+            4,
+            "Probability of crossover between parents. Default: 0.8"
+        )
+
+        self._field(
+            settings,
+            "Retries",
+            self.retries_var,
+            5,
+            "Number of attempts for each color count k. Default: 5"
         )
 
         if self.algorithm == "Memetic Algorithm":
@@ -181,8 +191,8 @@ class ParameterTuning(tk.Frame):
                 settings,
                 "Local Search Steps",
                 self.local_steps_var,
-                4,
-                "Number of local improvement attempts."
+                6,
+                "Number of local improvement attempts. Default: 35"
             )
 
         settings.grid_columnconfigure(1, weight=1)
@@ -308,6 +318,8 @@ class ParameterTuning(tk.Frame):
             population = int(self.population_var.get().strip())
             generations = int(self.generations_var.get().strip())
             mutation = float(self.mutation_var.get().strip())
+            crossover = float(self.crossover_var.get().strip())
+            retries = int(self.retries_var.get().strip())
 
             if not 10 <= population <= 2000:
                 raise ValueError(
@@ -316,7 +328,7 @@ class ParameterTuning(tk.Frame):
 
             if not 1 <= generations <= 10000:
                 raise ValueError(
-                    "Generations must be between 1 and 10000."
+                    "Max Generations must be between 1 and 10000."
                 )
 
             if not math.isfinite(mutation):
@@ -329,12 +341,30 @@ class ParameterTuning(tk.Frame):
                     "Mutation Rate must be between 0 and 1."
                 )
 
+            if not math.isfinite(crossover):
+                raise ValueError(
+                    "Crossover Rate must be a finite number."
+                )
+
+            if not 0.0 <= crossover <= 1.0:
+                raise ValueError(
+                    "Crossover Rate must be between 0 and 1."
+                )
+
+            if not 1 <= retries <= 100:
+                raise ValueError(
+                    "Retries must be between 1 and 100."
+                )
+
             params = {
                 "population_size": population,
-                "generations": generations,
-                "mutation_rate": mutation
+                "max_generations": generations,
+                "mutation_rate": mutation,
+                "crossover_rate": crossover,
+                "retries": retries
             }
 
+            # MA-specific parameter
             if self.algorithm == "Memetic Algorithm":
 
                 local_steps = int(

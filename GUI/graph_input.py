@@ -62,11 +62,17 @@ class GraphInput(tk.Frame):
         self.vertices_entry = tk.Entry(panel, font=self.normal_font, fg=WHITE, bg="#121212", insertbackground=WHITE,
                                        relief="flat", highlightthickness=1, highlightbackground=BORDER, highlightcolor=RED)
         self.vertices_entry.pack(fill="x", padx=12, ipady=5)
+
         tk.Label(panel, text="EDGES", font=("Arial", 8, "bold"), fg=GRAY, bg=CARD).pack(anchor="w", padx=12, pady=(10, 4))
         self.edges_text = tk.Text(panel, height=4, font=("Consolas", 9), fg=WHITE, bg="#121212", insertbackground=WHITE,
                                   relief="flat", wrap="word", highlightthickness=1, highlightbackground=BORDER,
                                   highlightcolor=RED, padx=7, pady=5)
         self.edges_text.pack(fill="x", padx=12)
+        edges_paste_row = tk.Frame(panel, bg=CARD)
+        edges_paste_row.pack(fill="x", padx=12, pady=(5, 0))
+        tk.Button(edges_paste_row, text="Paste", command=lambda: self.paste_to_widget(self.edges_text),
+                  font=("Arial", 8, "bold"), fg=WHITE, bg=CARD2, activebackground="#383838",
+                  activeforeground=WHITE, relief="flat", bd=0, cursor="hand2").pack(side="right", ipady=4, ipadx=8)
         tk.Label(panel, text="Example:  0-1, 0-2, 1-2, 2-3", font=("Arial", 9), fg=MUTED, bg=CARD,
                  wraplength=215, justify="left").pack(anchor="w", padx=12, pady=(5, 8))
         self.create_button(panel, "Generate Graph", self.generate_graph).pack(fill="x", padx=12, ipady=5)
@@ -88,6 +94,19 @@ class GraphInput(tk.Frame):
         self.summary_label = tk.Label(panel, text="Vertices: 0  |  Edges: 0", font=("Arial", 8), fg=GRAY, bg=CARD)
         self.summary_label.pack(anchor="w", padx=12, pady=(0, 8))
         self.draw_empty_state()
+
+    def paste_to_widget(self, widget):
+        """Paste clipboard text into the selected input widget."""
+        try:
+            clipboard_text = widget.clipboard_get()
+            widget.insert(tk.INSERT, clipboard_text)
+            widget.focus_set()
+        except tk.TclError:
+            messagebox.showwarning(
+                "Paste Error",
+                "Clipboard is empty or unavailable.",
+                parent=self
+            )
 
     def parse_graph(self):
         raw_vertices = self.vertices_entry.get().strip()

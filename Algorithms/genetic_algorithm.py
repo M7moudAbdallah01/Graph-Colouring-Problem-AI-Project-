@@ -96,11 +96,11 @@ def run_genetic_algorithm(num_nodes, edges, k, population_size,max_generations, 
         population = next_generation(population,scores,best_solution,k,population_size,mutation_rate,crossover_rate,tournament_selection)
     return best_solution, population
 
-def find_min_colors(num_nodes, edges):
+def find_min_colors(num_nodes, edges, population_size=POPULATION_SIZE, max_generations=MAX_GENERATIONS, mutation_rate=MUTATION_RATE, crossover_rate=CROSSOVER_RATE, retries=RETRIES):
     start_time = time.time()
     for k in range(1, num_nodes + 1):
-        for attempt in range(RETRIES):
-            solution, population= run_genetic_algorithm(num_nodes,edges,k,POPULATION_SIZE,MAX_GENERATIONS,MUTATION_RATE,CROSSOVER_RATE)
+        for attempt in range(retries):
+            solution, population= run_genetic_algorithm(num_nodes,edges,k,population_size,max_generations,mutation_rate,crossover_rate)
 
             if calculate_conflicts(solution, edges) == 0:
                 total_time = time.time() - start_time
@@ -108,5 +108,3 @@ def find_min_colors(num_nodes, edges):
 
     total_time = time.time() - start_time
     return None, None, None, total_time
-
-
