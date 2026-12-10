@@ -1,3 +1,4 @@
+import time
 from GUI.app import GraphColoringApp
 from Algorithms.Backtracking import find_chromatic_number
 from Algorithms.genetic_algorithm import find_min_colors as find_ga_min_colors
@@ -19,13 +20,23 @@ def run_backtracking(graph_data, **params):
 
     graph = graph_data["adjacency"]
 
+    # Get the selected vertex ordering
+    ordering = params.get("ordering", "original")
+
+    if ordering not in ("original", "degree"):
+        ordering = "original"
+
     stats = {}
+
+    start_time = time.perf_counter()
 
     chromatic_number, coloring = find_chromatic_number(
         graph,
-        ordering="original",
+        ordering=ordering,
         stats=stats
     )
+
+    execution_time = time.perf_counter() - start_time
 
     success = coloring is not None
 
@@ -33,9 +44,10 @@ def run_backtracking(graph_data, **params):
         "success": success,
         "colors": coloring if success else {},
         "chromatic_number": chromatic_number,
-        "execution_time": 0.0,
+        "execution_time": execution_time,
         "statistics": {
-            "nodes_visited": stats["nodes_visited"]
+            "nodes_visited": stats["nodes_visited"],
+            "ordering": ordering
         }
     }
 

@@ -1,6 +1,5 @@
 import tkinter as tk
 from tkinter import messagebox
-import time
 
 
 from GUI.dashboard import Dashboard
@@ -27,7 +26,7 @@ class GraphColoringApp(tk.Tk):
         super().__init__()
 
         self.title("Graph Coloring Problem Solver")
-        self.geometry("900x600")
+        self.geometry("1100x700")
         self.resizable(False, False)
         self.configure(bg="#111111")
 
@@ -62,13 +61,115 @@ class GraphColoringApp(tk.Tk):
     def center_window(self):
         self.update_idletasks()
 
-        width = 900
-        height = 600
+        width = 1100
+        height = 700
 
         x = (self.winfo_screenwidth() - width) // 2
         y = (self.winfo_screenheight() - height) // 2
 
         self.geometry(f"{width}x{height}+{x}+{y}")
+
+    # ==========================================
+    # EXPERIMENT SIGNATURE
+    # ==========================================
+
+    @staticmethod
+    def freeze_value(value):
+        """
+        Convert dictionaries, lists and sets into stable,
+        comparable values for experiment identification.
+        """
+
+        if isinstance(value, dict):
+            items = [
+                (
+                    GraphColoringApp.freeze_value(key),
+                    GraphColoringApp.freeze_value(item)
+                )
+                for key, item in value.items()
+            ]
+
+            return tuple(sorted(items, key=repr))
+
+        if isinstance(value, (list, tuple)):
+            return tuple(
+                GraphColoringApp.freeze_value(item)
+                for item in value
+            )
+
+        if isinstance(value, set):
+            items = [
+                GraphColoringApp.freeze_value(item)
+                for item in value
+            ]
+
+            return tuple(sorted(items, key=repr))
+
+        return value
+
+    @classmethod
+    def create_graph_signature(cls, graph_data):
+        """
+        Create a graph signature independent of edge input order.
+        """
+
+        vertices = graph_data.get("vertices", 0)
+        edges = graph_data.get("edges", []) or []
+
+        normalized_edges = []
+
+        for edge in edges:
+            if len(edge) != 2:
+                continue
+
+            u, v = edge
+
+            normalized_edge = tuple(
+                sorted(
+                    (
+                        cls.freeze_value(u),
+                        cls.freeze_value(v)
+                    ),
+                    key=repr
+                )
+            )
+
+            normalized_edges.append(normalized_edge)
+
+        normalized_edges.sort(key=repr)
+
+        return (
+            vertices,
+            tuple(normalized_edges)
+        )
+
+    @classmethod
+    def create_experiment_signature(
+        cls,
+        algorithm,
+        graph_data,
+        params
+    ):
+        """
+        An experiment is identified by:
+        1. Algorithm name
+        2. Graph structure
+        3. All user-selected parameters
+        """
+
+        graph_signature = cls.create_graph_signature(
+            graph_data
+        )
+
+        params_signature = cls.freeze_value(
+            params or {}
+        )
+
+        return (
+            algorithm,
+            graph_signature,
+            params_signature
+        )
 
     # ==========================================
     # PAGE MANAGEMENT
@@ -206,7 +307,12 @@ class GraphColoringApp(tk.Tk):
     # ALGORITHM ROUTING
     # ==========================================
 
-    def run_selected_algorithm(self, algorithm, graph_data):
+    def run_selected_algorithm(
+        self,
+        algorithm,
+        graph_data,
+        ordering="original"
+    ):
         self.selected_algorithm = algorithm
         self.graph_data = graph_data
 
@@ -227,10 +333,15 @@ class GraphColoringApp(tk.Tk):
             self.show_parameter_tuning()
 
         else:
+            params = {}
+
+            if algorithm == "Backtracking Search":
+                params["ordering"] = ordering
+
             self.execute_algorithm(
                 algorithm,
                 graph_data,
-                params={}
+                params=params
             )
 
     # ==========================================
@@ -253,18 +364,17 @@ class GraphColoringApp(tk.Tk):
         self.show_page(self.parameter_page)
 
     # ==========================================
-    # PENDING RESULT (algorithm not connected yet)
+    # PENDING RESULT
     # ==========================================
 
     def create_pending_result(self, algorithm, params=None):
         """
         Placeholder result used while an algorithm is not connected yet.
-
-        It lets every page open normally: the graph is shown WITHOUT any
-        colouring (no colours are assigned) and the status is "Pending".
         """
 
-        statistics = {"status": "Algorithm not connected yet"}
+        statistics = {
+            "status": "Algorithm not connected yet"
+        }
 
         if params:
             statistics.update(params)
@@ -376,6 +486,26 @@ class GraphColoringApp(tk.Tk):
         return result
 
     # ==========================================
+    # FIND EXISTING EXPERIMENT
+    # ==========================================
+
+    def find_existing_experiment(self, signature):
+        """
+        Return an already saved experiment with identical
+        algorithm, graph and parameters.
+        """
+
+        for run_key, result in self.comparison.items():
+
+            if not isinstance(result, dict):
+                continue
+
+            if result.get("_experiment_signature") == signature:
+                return run_key, result
+
+        return None, None
+
+    # ==========================================
     # ALGORITHM EXECUTION
     # ==========================================
 
@@ -387,7 +517,7 @@ class GraphColoringApp(tk.Tk):
     ):
         self.selected_algorithm = algorithm
         self.graph_data = graph_data
-        self.algorithm_params = params or {}
+        self.algorithm_params = dict(params or {})
 
         if algorithm not in self.ALGORITHMS:
             messagebox.showerror(
@@ -397,6 +527,34 @@ class GraphColoringApp(tk.Tk):
             )
             return
 
+        # Create a unique identity for this experiment
+        experiment_signature = self.create_experiment_signature(
+            algorithm,
+            graph_data,
+            self.algorithm_params
+        )
+
+        # Check for an identical experiment BEFORE running it
+        existing_key, existing_result = self.find_existing_experiment(
+            experiment_signature
+        )
+
+        if existing_result is not None:
+
+            self.algorithm_result = existing_result
+
+            messagebox.showinfo(
+                "Experiment Already Exists",
+                "This experiment has already been recorded.\n\n"
+                f"{existing_result.get('display_name', existing_key)}\n\n"
+                "The previous result will be displayed without "
+                "adding a duplicate.",
+                parent=self
+            )
+
+            self.show_results(existing_result)
+            return
+
         self.configure(cursor="watch")
         self.update_idletasks()
 
@@ -404,28 +562,12 @@ class GraphColoringApp(tk.Tk):
             runner = self.algorithm_runners.get(algorithm)
 
             if runner is not None:
-                started = time.perf_counter()
-
                 result = runner(
                     graph_data,
                     **self.algorithm_params
                 )
 
-                if isinstance(result, dict):
-                    result["execution_time"] = (
-                        time.perf_counter() - started
-                    )
-
             else:
-                # TODO: connect the algorithms here.
-                # Register each algorithm (for example in main.py) with:
-                #     app.register_algorithm("Backtracking Search", fn)
-                #     app.register_algorithm("Genetic Algorithm", fn)
-                #     app.register_algorithm("Memetic Algorithm", fn)
-                # where fn(graph_data, **params) returns the result dict
-                # described in register_algorithm().
-                # Until then, a pending result is shown: the pages work
-                # normally and the graph is displayed without colouring.
                 result = self.create_pending_result(
                     algorithm,
                     self.algorithm_params
@@ -438,8 +580,44 @@ class GraphColoringApp(tk.Tk):
 
             self.algorithm_result = result
 
-            # Save this algorithm's result for comparison.
-            self.comparison[algorithm] = result
+            # Count previous experiments for this algorithm
+            previous_runs = [
+                item for item in self.comparison.values()
+                if isinstance(item, dict)
+                and item.get("_algorithm") == algorithm
+            ]
+
+            run_number = len(previous_runs) + 1
+
+            display_name = f"{algorithm} #{run_number}"
+
+            if algorithm == "Backtracking Search":
+                ordering = self.algorithm_params.get(
+                    "ordering",
+                    "original"
+                )
+
+                display_name = (
+                    f"{algorithm} ({str(ordering).title()}) "
+                    f"#{run_number}"
+                )
+
+            # Store experiment information
+            result["_algorithm"] = algorithm
+            result["_run_number"] = run_number
+            result["_experiment_signature"] = experiment_signature
+            result["_experiment_params"] = dict(
+                self.algorithm_params
+            )
+            result["_graph_signature"] = (
+                self.create_graph_signature(graph_data)
+            )
+            result["display_name"] = display_name
+
+            # Save experiment without overwriting previous runs
+            run_key = f"{algorithm} #{run_number}"
+
+            self.comparison[run_key] = result
 
             self.show_results(result)
 
