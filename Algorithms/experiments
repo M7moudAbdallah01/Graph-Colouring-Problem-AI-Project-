@@ -1,0 +1,93 @@
+from genetic_algorithm import find_min_colors
+from genetic_algorithm import POPULATION_SIZE, MAX_GENERATIONS, MUTATION_RATE, CROSSOVER_RATE, RETRIES
+
+# Test Graph
+num_nodes = 30
+
+edges = [
+    (0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 6), (6, 7), (7, 8), (8, 9), (9, 10),
+    (10, 11), (11, 12), (12, 13), (13, 14), (14, 15), (15, 16), (16, 17), (17, 18), (18, 19), (19, 20),
+    (20, 21), (21, 22), (22, 23), (23, 24), (24, 25), (25, 26), (26, 27), (27, 28), (28, 29), (29, 0),
+    (0, 7), (1, 8), (2, 9), (3, 10), (4, 11), (5, 12), (6, 13), (7, 14), (8, 15), (9, 16),
+    (10, 17), (11, 18), (12, 19), (13, 20), (14, 21), (15, 22), (16, 23), (17, 24), (18, 25), (19, 26),
+    (20, 27), (21, 28), (22, 29), (23, 0), (24, 1), (25, 2), (26, 3), (27, 4), (28, 5), (29, 6)
+]
+
+# run_experiments
+def run_experiments(num_nodes, edges, runs=10, population_size=POPULATION_SIZE, max_generations=MAX_GENERATIONS, mutation_rate=MUTATION_RATE, crossover_rate=CROSSOVER_RATE, retries=RETRIES, verbose=False):
+    colors_list = []
+    times_list = []
+    generations_list = []
+    for i in range(runs):
+        solution, k, total_time, history, population, total_gens = find_min_colors(num_nodes, edges, population_size, max_generations, mutation_rate, crossover_rate, retries)
+
+        if solution is not None:
+            colors_list.append(k)
+            times_list.append(total_time)
+            generations_list.append(total_gens)
+
+            if verbose:
+                print("Run", i + 1, "| colors:", k, "| generations:", total_gens, "| time:", round(total_time, 3))
+        else:
+            if verbose:
+                print("Run", i + 1, "| no solution found")
+
+    if len(colors_list) == 0:
+        return None
+
+    results = {
+        "successful_runs": len(colors_list),
+        "best_colors": min(colors_list),
+        "avg_colors": sum(colors_list) / len(colors_list),
+        "avg_time": sum(times_list) / len(times_list),
+        "avg_generations": sum(generations_list) / len(generations_list),
+    }
+    return results
+
+# print_average
+def print_average(results):
+    if results is None:
+        print("No solution found in any run")
+        return
+    print("Successful runs:", results["successful_runs"])
+    print("Best colors:", results["best_colors"])
+    print("Average colors:", round(results["avg_colors"], 2))
+    print("Average generations:", round(results["avg_generations"], 1))
+    print("Average time:", round(results["avg_time"], 3), "seconds")
+
+
+def run_and_print(title, runs=10, **params):
+    print("=" * 45)
+    print(title)
+    print("=" * 45)
+    results = run_experiments(num_nodes, edges, runs=runs, verbose=True, **params)
+    print("--- Average ---")
+    print_average(results)
+
+# tune_population
+def tune_population(sizes=(10, 20, 50, 100), runs=10):
+    for size in sizes:
+        run_and_print("Population Size = " + str(size), runs=runs, population_size=size)
+
+# tune_mutation
+def tune_mutation(rates=(0.01, 0.08, 0.1, 0.2), runs=10):
+    for rate in rates:
+        run_and_print("Mutation Rate = " + str(rate), runs=runs, mutation_rate=rate)
+
+# tune_crossover
+def tune_crossover(rates=(0.6, 0.7, 0.8, 0.9), runs=10):
+    for rate in rates:
+        run_and_print("Crossover Rate = " + str(rate), runs=runs, crossover_rate=rate)
+
+# Main
+if __name__ == "__main__":
+    run_and_print("Default Parameters", runs=10)
+
+    print("\n Population Tuning")
+    tune_population()
+
+    print("\n Mutation Tuning ")
+    tune_mutation()
+
+    print("\n Crossover Tuning")
+    tune_crossover()
