@@ -120,7 +120,7 @@ def find_min_colors(num_nodes, edges, population_size=POPULATION_SIZE, max_gener
         for attempt in range(retries):
             solution, history, population = run_genetic_algorithm(num_nodes, edges, k, population_size, max_generations, mutation_rate, crossover_rate)
             total_generations += len(history)
-            if is_valid_coloring(solution, edges, k):
+            if solution is not None and is_valid_coloring(solution, edges, k):
                 total_time = time.time() - start_time
                 return solution, k, total_time, history, population, total_generations
     total_time = time.time() - start_time
