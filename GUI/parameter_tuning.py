@@ -36,7 +36,7 @@ class ParameterTuning(tk.Frame):
         # Default GA / MA parameters
         self.population_var = tk.StringVar(value="20")
         self.generations_var = tk.StringVar(value="100")
-        self.mutation_var = tk.StringVar(value="0.1")
+        self.mutation_var = tk.StringVar(value="0.05")
         self.crossover_var = tk.StringVar(value="0.8")
         self.retries_var = tk.StringVar(value="5")
 
@@ -166,7 +166,7 @@ class ParameterTuning(tk.Frame):
             "Mutation Rate (0 - 1)",
             self.mutation_var,
             3,
-            "Probability of mutation for each gene. Default: 0.1"
+            "Probability of mutation for each gene. Default: 0.05"
         )
 
         self._field(

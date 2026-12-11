@@ -63,7 +63,7 @@ def run_genetic(graph_data, **params):
     crossover_rate = params.get("crossover_rate", 0.8)
     retries = params.get("retries", 5)
 
-    solution, population, k, execution_time = find_ga_min_colors(
+    solution, k, execution_time, history, population, total_gens = find_ga_min_colors(
         num_nodes=num_nodes,
         edges=edges,
         population_size=population_size,
