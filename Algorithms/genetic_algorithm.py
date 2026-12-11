@@ -1,9 +1,9 @@
 import random
 import time
- 
+
 POPULATION_SIZE = 20
 MAX_GENERATIONS = 100
-MUTATION_RATE = 0.1
+MUTATION_RATE = 0.05
 CROSSOVER_RATE = 0.8
 RETRIES = 5
 
@@ -30,12 +30,27 @@ def calculate_conflicts(chromosome, edges):
             conflicts += 1
     return conflicts
 
+# calculate_fitness
+def calculate_fitness(chromosome, edges):
+    conflicts = calculate_conflicts(chromosome, edges)
+    return 1 / (1 + conflicts)
+
+#valid_coloring
+def is_valid_coloring(chromosome, edges, k):
+    for color in chromosome:
+        if color < 0 or color >= k:
+            return False
+    for u, v in edges:
+        if chromosome[u] == chromosome[v]:
+            return False
+    return True
+
 # Selection
 def tournament_selection(population, scores):
     selected = random.sample(range(len(population)), 3)
     best_index = selected[0]
     for i in selected:
-        if scores[i] < scores[best_index]:
+        if scores[i] > scores[best_index]:
             best_index = i
     return population[best_index][:]
 
@@ -47,7 +62,6 @@ def crossover(parent1, parent2, rate):
     child1 = parent1[:point] + parent2[point:]
     child2 = parent2[:point] + parent1[point:]
     return child1, child2
-
 
 # mutate function
 def mutate(chromosome, k, rate):
@@ -61,7 +75,7 @@ def mutate(chromosome, k, rate):
     return chromosome
 
 # next_generation function
-def next_generation(population, scores, best, k, pop_size,mutation_rate, crossover_rate, select):
+def next_generation(population, scores, best, k, pop_size, mutation_rate, crossover_rate, select):
     new_population = [best[:]]
     while len(new_population) < pop_size:
         p1 = select(population, scores)
@@ -72,39 +86,43 @@ def next_generation(population, scores, best, k, pop_size,mutation_rate, crossov
     return new_population[:pop_size]
 
 # Genetic Algorithm
-def run_genetic_algorithm(num_nodes, edges, k, population_size,max_generations, mutation_rate,crossover_rate):
+def run_genetic_algorithm(num_nodes, edges, k, population_size, max_generations, mutation_rate, crossover_rate):
     population = initialize_population(num_nodes, k, population_size)
 
     best_solution = None
-    best_score = float('inf')
+    best_fitness = -1
+    history = []
 
     for generation in range(max_generations):
 
         scores = []
         for chromosome in population:
-            score = calculate_conflicts(chromosome, edges)
+            score = calculate_fitness(chromosome, edges)
             scores.append(score)
 
-            if score < best_score:
-                best_score = score
+            if score > best_fitness:
+                best_fitness = score
                 best_solution = chromosome[:]
 
+        history.append(best_fitness)
 
-        if best_score == 0:
+        if best_fitness == 1:
             break
 
-        population = next_generation(population,scores,best_solution,k,population_size,mutation_rate,crossover_rate,tournament_selection)
-    return best_solution, population
+        population = next_generation(population, scores, best_solution, k, population_size, mutation_rate, crossover_rate, tournament_selection)
+
+    return best_solution, history, population
 
 def find_min_colors(num_nodes, edges, population_size=POPULATION_SIZE, max_generations=MAX_GENERATIONS, mutation_rate=MUTATION_RATE, crossover_rate=CROSSOVER_RATE, retries=RETRIES):
     start_time = time.time()
+    total_generations = 0
     for k in range(1, num_nodes + 1):
         for attempt in range(retries):
-            solution, population= run_genetic_algorithm(num_nodes,edges,k,population_size,max_generations,mutation_rate,crossover_rate)
-
-            if calculate_conflicts(solution, edges) == 0:
+            solution, history, population = run_genetic_algorithm(num_nodes, edges, k, population_size, max_generations, mutation_rate, crossover_rate)
+            total_generations += len(history)
+            if is_valid_coloring(solution, edges, k):
                 total_time = time.time() - start_time
-                return solution, population , k, total_time
-
+                return solution, k, total_time, history, population, total_generations
     total_time = time.time() - start_time
-    return None, None, None, total_time
+    return None, None, total_time, None, None, total_generations
+
