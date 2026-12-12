@@ -58,7 +58,9 @@ def compare_algorithms(results, edges=None):
             "conflicts": conflicts,
             "statistics": result.get("statistics", {}),
             "display_name": result.get("display_name", algorithm),
-            "parameters": result.get("_experiment_params", {})
+            "parameters": result.get("_experiment_params", {}),
+            "_algorithm": result.get("_algorithm", algorithm),
+            "performance_history": list(result.get("performance_history", []) or [])
         }
 
     return comparison
@@ -145,7 +147,9 @@ class ComparisonPage(tk.Frame):
         on_back=None,
         on_run_another=None,
         on_new_graph=None,
-        graph_data=None
+        graph_data=None,
+        on_experiments=None,
+        on_performance=None
     ):
         super().__init__(parent, bg=self.BG)
 
@@ -159,6 +163,8 @@ class ComparisonPage(tk.Frame):
         self.on_back = on_back
         self.on_run_another = on_run_another
         self.on_new_graph = on_new_graph
+        self.on_experiments = on_experiments
+        self.on_performance = on_performance
 
         self.canvas = None
         self.table_frame = None
@@ -450,7 +456,8 @@ class ComparisonPage(tk.Frame):
             ("Status", 10),
             ("Colors", 8),
             ("Conflicts", 9),
-            ("Execution Time", 16)
+            ("Execution Time", 14),
+            ("Performance", 12)
         ]
 
         for column, (title, weight) in enumerate(columns):
@@ -572,6 +579,32 @@ class ComparisonPage(tk.Frame):
                     pady=10
                 )
 
+            algorithm_name = result.get("_algorithm", run_key)
+            has_history = bool(result.get("performance_history"))
+            if algorithm_name in ("Genetic Algorithm", "Memetic Algorithm") and has_history:
+                tk.Button(
+                    table,
+                    text="View Plot",
+                    command=lambda item=result, name=algorithm_name: (
+                        self.on_performance(name, item)
+                        if callable(self.on_performance) else None
+                    ),
+                    bg="#333333",
+                    fg=self.WHITE,
+                    activebackground="#444444",
+                    activeforeground=self.WHITE,
+                    relief="flat",
+                    cursor="hand2",
+                    font=("Arial", 8, "bold"),
+                    padx=7,
+                    pady=4
+                ).grid(row=row_index, column=6, padx=4, pady=6, sticky="ew")
+            else:
+                tk.Label(table, text="—", font=("Arial", 8),
+                         fg=self.MUTED, bg=self.PANEL).grid(
+                    row=row_index, column=6, padx=4, pady=10, sticky="ew"
+                )
+
             # Row separator
             tk.Frame(
                 table,
@@ -580,7 +613,7 @@ class ComparisonPage(tk.Frame):
             ).grid(
                 row=row_index + 1,
                 column=0,
-                columnspan=len(columns),
+                columnspan=len(columns) + 1,
                 sticky="ew",
                 pady=(0, 5)
             )
@@ -706,6 +739,24 @@ class ComparisonPage(tk.Frame):
 
         tk.Button(
             footer,
+            text="GA Experiments",
+            command=self.go_experiments,
+            bg="#3A3A3A",
+            fg=self.WHITE,
+            activebackground="#4A4A4A",
+            activeforeground=self.WHITE,
+            font=("Arial", 9, "bold"),
+            relief="flat",
+            cursor="hand2",
+            padx=12,
+            pady=8
+        ).pack(
+            side="right",
+            padx=10
+        )
+
+        tk.Button(
+            footer,
             text="Run Another Algorithm",
             command=self.go_run_another,
             bg=self.RED,
@@ -740,3 +791,8 @@ class ComparisonPage(tk.Frame):
 
         if self.on_new_graph:
             self.on_new_graph()
+
+    def go_experiments(self):
+
+        if self.on_experiments:
+            self.on_experiments()

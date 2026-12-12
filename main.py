@@ -107,7 +107,8 @@ def run_genetic(graph_data, **params):
             "mutation_rate": mutation_rate,
             "crossover_rate": crossover_rate,
             "retries": retries
-        }
+        },
+        "performance_history": list(history or [])
     }
 
 
@@ -123,7 +124,7 @@ def run_memetic(graph_data, **params):
     retries = params.get("retries", 5)
     local_steps = params.get("local_steps", 35)
 
-    solution, population, k, execution_time = find_memetic_min_colors(
+    solution, population, k, execution_time, history = find_memetic_min_colors(
         num_nodes=num_nodes,
         edges=edges,
         population_size=population_size,
@@ -131,7 +132,8 @@ def run_memetic(graph_data, **params):
         mutation_rate=mutation_rate,
         crossover_rate=crossover_rate,
         retries=retries,
-        max_local_iterations=local_steps
+        max_local_iterations=local_steps,
+        return_history=True
     )
 
     success = solution is not None
@@ -169,7 +171,8 @@ def run_memetic(graph_data, **params):
             "crossover_rate": crossover_rate,
             "retries": retries,
             "local_steps": local_steps
-        }
+        },
+        "performance_history": list(history or [])
     }
 
 

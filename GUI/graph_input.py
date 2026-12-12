@@ -2,6 +2,7 @@ import tkinter as tk
 from tkinter import font, messagebox
 import re
 from GUI.graph_layout import calculate_graph_positions
+from Core.graph_presets import get_preset_names, get_graph_preset
 
 BG = "#111111"
 CARD = "#1D1D1D"
@@ -58,6 +59,20 @@ class GraphInput(tk.Frame):
         panel.pack_propagate(False)
         tk.Label(panel, text="Graph Details", font=self.section_font, fg=WHITE, bg=CARD).pack(anchor="w", padx=12, pady=(10, 2))
         tk.Label(panel, text="Define your graph", font=("Arial", 8), fg=MUTED, bg=CARD).pack(anchor="w", padx=12, pady=(0, 9))
+        tk.Label(panel, text="LOAD A PREDEFINED GRAPH", font=("Arial", 8, "bold"), fg=GRAY, bg=CARD).pack(anchor="w", padx=12, pady=(0, 4))
+        # Exactly three preset buttons are displayed, one for each catalog graph.
+        preset_buttons = tk.Frame(panel, bg=CARD)
+        preset_buttons.pack(fill="x", padx=12, pady=(0, 10))
+
+        for preset_name in get_preset_names():
+            self.create_button(
+                preset_buttons,
+                preset_name,
+                lambda name=preset_name: self.load_preset(name),
+                bg=CARD2,
+                active="#383838",
+            ).pack(fill="x", pady=2, ipady=4)
+
         tk.Label(panel, text="NUMBER OF VERTICES", font=("Arial", 8, "bold"), fg=GRAY, bg=CARD).pack(anchor="w", padx=12, pady=(0, 4))
         self.vertices_entry = tk.Entry(panel, font=self.normal_font, fg=WHITE, bg="#121212", insertbackground=WHITE,
                                        relief="flat", highlightthickness=1, highlightbackground=BORDER, highlightcolor=RED)
@@ -94,6 +109,31 @@ class GraphInput(tk.Frame):
         self.summary_label = tk.Label(panel, text="Vertices: 0  |  Edges: 0", font=("Arial", 8), fg=GRAY, bg=CARD)
         self.summary_label.pack(anchor="w", padx=12, pady=(0, 8))
         self.draw_empty_state()
+
+    def load_preset(self, name):
+        """Load the selected catalog graph into the editable graph fields."""
+        try:
+            preset = get_graph_preset(name)
+        except KeyError:
+            messagebox.showerror(
+                "Preset Not Found",
+                f"The preset '{name}' is not available.",
+                parent=self,
+            )
+            return
+
+        self.vertices_entry.delete(0, "end")
+        self.vertices_entry.insert(0, str(preset["vertices"]))
+        self.edges_text.delete("1.0", "end")
+        self.edges_text.insert(
+            "1.0",
+            ", ".join(f"{u}-{v}" for u, v in preset["edges"])
+        )
+        self.generate_graph()
+        self.message_label.config(
+            text=f"Loaded {name}. You can edit it before continuing.",
+            fg="#55C98A"
+        )
 
     def paste_to_widget(self, widget):
         """Paste clipboard text into the selected input widget."""

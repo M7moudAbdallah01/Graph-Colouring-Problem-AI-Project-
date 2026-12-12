@@ -8,6 +8,9 @@ from GUI.choose_algorithm import ChooseAlgorithm
 from GUI.parameter_tuning import ParameterTuning
 from GUI.results import Results
 from GUI.comparison import ComparisonPage
+from GUI.experiments_page import ExperimentsPage
+from GUI.Performance.ga_performance import GAPerformancePage
+# from GUI.Performance.ma_performance import MAPerformancePage
 
 
 # ==========================================
@@ -39,6 +42,8 @@ class GraphColoringApp(tk.Tk):
         self.parameter_page = None
         self.results_page = None
         self.comparison_page = None
+        self.experiments_page = None
+        self.performance_page = None
 
         # Application data
         self.graph_data = None
@@ -674,6 +679,8 @@ class GraphColoringApp(tk.Tk):
     # ==========================================
 
     def show_comparison(self):
+        self.destroy_page("experiments_page")
+        self.destroy_page("performance_page")
         self.destroy_page("comparison_page")
 
         self.comparison_page = ComparisonPage(
@@ -682,7 +689,9 @@ class GraphColoringApp(tk.Tk):
             graph_data=self.graph_data,
             on_back=self.return_to_results,
             on_run_another=self.return_to_algorithm_selection,
-            on_new_graph=self.start_new_graph
+            on_new_graph=self.start_new_graph,
+            on_experiments=self.show_experiments,
+            on_performance=self.show_performance
         )
 
         self.show_page(self.comparison_page)
@@ -693,6 +702,60 @@ class GraphColoringApp(tk.Tk):
         else:
             self.show_results(self.algorithm_result)
 
+
+    # ==========================================
+    # SINGLE-RUN PERFORMANCE PAGES
+    # ==========================================
+
+    def show_performance(self, algorithm, result):
+        self.destroy_page("performance_page")
+
+        if algorithm == "Genetic Algorithm":
+            page_class = GAPerformancePage
+        #elif algorithm == "Memetic Algorithm":
+            #page_class = MAPerformancePage
+        else:
+            messagebox.showinfo(
+                "Performance Plot",
+                "Generation-based plots are available for GA and MA.",
+                parent=self
+            )
+            return
+
+        self.performance_page = page_class(
+            self,
+            result=result,
+            graph_data=self.graph_data,
+            on_back=self.return_to_comparison_from_performance
+        )
+        self.show_page(self.performance_page)
+
+    def return_to_comparison_from_performance(self):
+        self.destroy_page("performance_page")
+        self.show_comparison()
+
+    # ==========================================
+    # PARAMETER EXPERIMENTS
+    # ==========================================
+
+    def show_experiments(self):
+        """Open the optional GA experiments page for the current graph."""
+        if not self.graph_data:
+            messagebox.showerror(
+                "No Graph",
+                "Please enter or select a graph before running experiments.",
+                parent=self
+            )
+            return
+
+        self.destroy_page("experiments_page")
+        self.experiments_page = ExperimentsPage(
+            self,
+            graph_data=self.graph_data,
+            on_back=self.show_comparison
+        )
+        self.show_page(self.experiments_page)
+
     # ==========================================
     # NEW GRAPH
     # ==========================================
@@ -702,6 +765,8 @@ class GraphColoringApp(tk.Tk):
         self.destroy_page("parameter_page")
         self.destroy_page("algorithm_page")
         self.destroy_page("comparison_page")
+        self.destroy_page("experiments_page")
+        self.destroy_page("performance_page")
 
         self.graph_data = None
         self.selected_algorithm = None
