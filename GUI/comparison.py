@@ -739,8 +739,23 @@ class ComparisonPage(tk.Frame):
 
         tk.Button(
             footer,
+            text="MA Experiments",
+            command=lambda: self.go_experiments("Memetic Algorithm"),
+            bg="#3A3A3A",
+            fg=self.WHITE,
+            activebackground="#4A4A4A",
+            activeforeground=self.WHITE,
+            font=("Arial", 9, "bold"),
+            relief="flat",
+            cursor="hand2",
+            padx=12,
+            pady=8
+        ).pack(side="right", padx=10)
+
+        tk.Button(
+            footer,
             text="GA Experiments",
-            command=self.go_experiments,
+            command=lambda: self.go_experiments("Genetic Algorithm"),
             bg="#3A3A3A",
             fg=self.WHITE,
             activebackground="#4A4A4A",
@@ -792,7 +807,7 @@ class ComparisonPage(tk.Frame):
         if self.on_new_graph:
             self.on_new_graph()
 
-    def go_experiments(self):
+    def go_experiments(self, algorithm="Genetic Algorithm"):
 
         if self.on_experiments:
-            self.on_experiments()
+            self.on_experiments(algorithm)

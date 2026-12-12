@@ -124,7 +124,7 @@ def run_memetic(graph_data, **params):
     retries = params.get("retries", 5)
     local_steps = params.get("local_steps", 35)
 
-    solution, population, k, execution_time, history = find_memetic_min_colors(
+    solution, k, execution_time, history, population, total_generations = find_memetic_min_colors(
         num_nodes=num_nodes,
         edges=edges,
         population_size=population_size,
@@ -132,8 +132,7 @@ def run_memetic(graph_data, **params):
         mutation_rate=mutation_rate,
         crossover_rate=crossover_rate,
         retries=retries,
-        max_local_iterations=local_steps,
-        return_history=True
+        max_local_iterations=local_steps
     )
 
     success = solution is not None

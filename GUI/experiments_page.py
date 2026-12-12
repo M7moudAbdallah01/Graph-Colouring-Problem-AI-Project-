@@ -2,12 +2,13 @@ import threading
 import tkinter as tk
 from tkinter import messagebox, ttk
 
-from Algorithms.experiments import run_parameter_experiment
+from Algorithms.experiments import run_parameter_experiment as run_ga_parameter_experiment
+from Algorithms.memetic_experiments import run_parameter_experiment as run_ma_parameter_experiment
 from GUI.Performance.plot_utils import draw_experiment_chart
 
 
 class ExperimentsPage(tk.Frame):
-    """GUI for repeated GA runs and one-parameter-at-a-time experiments."""
+    """GUI for repeated GA or MA parameter experiments."""
 
     BG = "#111111"
     PANEL = "#1B1B1B"
@@ -16,17 +17,28 @@ class ExperimentsPage(tk.Frame):
     GRAY = "#D0D0D0"
     MUTED = "#999999"
 
-    PARAMETER_OPTIONS = {
+    GA_PARAMETER_OPTIONS = {
         "Population Size": ("population_size", "10, 20, 50, 100"),
         "Mutation Rate": ("mutation_rate", "0.01, 0.05, 0.1, 0.2"),
         "Crossover Rate": ("crossover_rate", "0.6, 0.7, 0.8, 0.9"),
         "Max Generations": ("max_generations", "50, 100, 150, 200"),
     }
+    MA_PARAMETER_OPTIONS = {
+        **GA_PARAMETER_OPTIONS,
+        "Max Local Iterations": ("max_local_iterations", "10, 25, 50, 100"),
+    }
 
-    def __init__(self, parent, graph_data, on_back=None):
+    def __init__(self, parent, graph_data, on_back=None, algorithm="Genetic Algorithm"):
         super().__init__(parent, bg=self.BG)
         self.graph_data = graph_data or {}
         self.on_back = on_back
+        if algorithm not in ("Genetic Algorithm", "Memetic Algorithm"):
+            raise ValueError(f"Unsupported experiments algorithm: {algorithm}")
+        self.algorithm = algorithm
+        self.parameter_options = (
+            self.MA_PARAMETER_OPTIONS if algorithm == "Memetic Algorithm"
+            else self.GA_PARAMETER_OPTIONS
+        )
         self.parameter_var = tk.StringVar(value="Population Size")
         self.values_var = tk.StringVar(value="10, 20, 50, 100")
         self.runs_var = tk.StringVar(value="3")
@@ -44,10 +56,23 @@ class ExperimentsPage(tk.Frame):
     def _build_ui(self):
         header = tk.Frame(self, bg=self.BG)
         header.pack(fill="x", padx=28, pady=(18, 12))
+
+        header_top = tk.Frame(header, bg=self.BG)
+        header_top.pack(fill="x")
+
         tk.Label(
-            header, text="GA EXPERIMENTS",
+            header_top, text=f"{'GA' if self.algorithm == 'Genetic Algorithm' else 'MA'} EXPERIMENTS",
             font=("Arial", 21, "bold"), fg=self.WHITE, bg=self.BG
-        ).pack(anchor="w")
+        ).pack(side="left", anchor="w")
+
+        self.back_button = tk.Button(
+            header_top, text="Back to Comparison", command=self._go_back,
+            bg="#333333", fg=self.WHITE, activebackground="#444444",
+            activeforeground=self.WHITE, relief="flat", cursor="hand2",
+            font=("Arial", 9, "bold"), padx=12, pady=8
+        )
+        self.back_button.pack(side="right")
+
         tk.Label(
             header,
             text="Compare parameter configurations on the current graph",
@@ -74,7 +99,7 @@ class ExperimentsPage(tk.Frame):
         ).grid(row=0, column=0, sticky="w", padx=12, pady=(12, 4))
         parameter_box = ttk.Combobox(
             controls, textvariable=self.parameter_var,
-            values=list(self.PARAMETER_OPTIONS), state="readonly", width=22
+            values=list(self.parameter_options), state="readonly", width=24
         )
         parameter_box.grid(row=1, column=0, sticky="w", padx=12, pady=(0, 12))
         parameter_box.bind("<<ComboboxSelected>>", self._on_parameter_changed)
@@ -160,7 +185,7 @@ class ExperimentsPage(tk.Frame):
         metric_box.pack(side="left")
         metric_box.bind("<<ComboboxSelected>>", self._on_metric_changed)
 
-        self.plot_container = tk.Frame(results_panel, bg="#151515", height=220)
+        self.plot_container = tk.Frame(results_panel, bg="#151515", height=280)
         self.plot_container.pack(fill="both", expand=True, padx=12, pady=(0, 8))
         self.plot_container.pack_propagate(False)
 
@@ -170,16 +195,9 @@ class ExperimentsPage(tk.Frame):
             footer, textvariable=self.status_var, fg=self.MUTED,
             bg=self.BG, font=("Arial", 9)
         ).pack(side="left")
-        self.back_button = tk.Button(
-            footer, text="Back to Comparison", command=self._go_back,
-            bg="#333333", fg=self.WHITE, activebackground="#444444",
-            activeforeground=self.WHITE, relief="flat", cursor="hand2",
-            font=("Arial", 9, "bold"), padx=12, pady=8
-        )
-        self.back_button.pack(side="right")
 
     def _on_parameter_changed(self, _event=None):
-        _key, suggested = self.PARAMETER_OPTIONS[self.parameter_var.get()]
+        _key, suggested = self.parameter_options[self.parameter_var.get()]
         self.values_var.set(suggested)
 
     def _parse_values(self, parameter):
@@ -193,12 +211,12 @@ class ExperimentsPage(tk.Frame):
             raise ValueError("Use no more than 8 configurations in one experiment.")
 
         try:
-            if parameter in ("population_size", "max_generations"):
+            if parameter in ("population_size", "max_generations", "max_local_iterations"):
                 values = [int(value) for value in raw_values]
                 minimum = 3 if parameter == "population_size" else 1
                 if any(value < minimum for value in values):
                     raise ValueError(
-                        "Population Size must be at least 3 and Generations at least 1."
+                        "Population Size must be at least 3; Generations and Local Search Iterations must be at least 1."
                     )
             else:
                 values = [float(value) for value in raw_values]
@@ -216,7 +234,7 @@ class ExperimentsPage(tk.Frame):
     def _start_experiment(self):
         try:
             label = self.parameter_var.get()
-            parameter, _suggested = self.PARAMETER_OPTIONS[label]
+            parameter, _suggested = self.parameter_options[label]
             values = self._parse_values(parameter)
             runs = int(self.runs_var.get())
             if runs < 1 or runs > 20:
@@ -249,7 +267,12 @@ class ExperimentsPage(tk.Frame):
 
     def _run_worker(self, graph, parameter, values, runs):
         try:
-            results = run_parameter_experiment(
+            experiment_runner = (
+                run_ma_parameter_experiment
+                if self.algorithm == "Memetic Algorithm"
+                else run_ga_parameter_experiment
+            )
+            results = experiment_runner(
                 num_nodes=graph["vertices"],
                 edges=graph["edges"],
                 parameter=parameter,

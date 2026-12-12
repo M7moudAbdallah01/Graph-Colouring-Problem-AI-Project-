@@ -10,7 +10,7 @@ from GUI.results import Results
 from GUI.comparison import ComparisonPage
 from GUI.experiments_page import ExperimentsPage
 from GUI.Performance.ga_performance import GAPerformancePage
-# from GUI.Performance.ma_performance import MAPerformancePage
+from GUI.Performance.ma_performance import MAPerformancePage
 
 
 # ==========================================
@@ -29,8 +29,8 @@ class GraphColoringApp(tk.Tk):
         super().__init__()
 
         self.title("Graph Coloring Problem Solver")
-        self.geometry("1100x700")
-        self.resizable(False, False)
+        self.geometry("1200x760")
+        self.resizable(True, True)
         self.configure(bg="#111111")
 
         # Current navigation state
@@ -66,8 +66,8 @@ class GraphColoringApp(tk.Tk):
     def center_window(self):
         self.update_idletasks()
 
-        width = 1100
-        height = 700
+        width = 1200
+        height = 760
 
         x = (self.winfo_screenwidth() - width) // 2
         y = (self.winfo_screenheight() - height) // 2
@@ -712,8 +712,8 @@ class GraphColoringApp(tk.Tk):
 
         if algorithm == "Genetic Algorithm":
             page_class = GAPerformancePage
-        #elif algorithm == "Memetic Algorithm":
-            #page_class = MAPerformancePage
+        elif algorithm == "Memetic Algorithm":
+            page_class = MAPerformancePage
         else:
             messagebox.showinfo(
                 "Performance Plot",
@@ -738,8 +738,8 @@ class GraphColoringApp(tk.Tk):
     # PARAMETER EXPERIMENTS
     # ==========================================
 
-    def show_experiments(self):
-        """Open the optional GA experiments page for the current graph."""
+    def show_experiments(self, algorithm="Genetic Algorithm"):
+        """Open parameter experiments for GA or MA on the current graph."""
         if not self.graph_data:
             messagebox.showerror(
                 "No Graph",
@@ -752,7 +752,8 @@ class GraphColoringApp(tk.Tk):
         self.experiments_page = ExperimentsPage(
             self,
             graph_data=self.graph_data,
-            on_back=self.show_comparison
+            on_back=self.show_comparison,
+            algorithm=algorithm
         )
         self.show_page(self.experiments_page)
 
