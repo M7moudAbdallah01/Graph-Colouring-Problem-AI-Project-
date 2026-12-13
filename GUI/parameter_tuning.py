@@ -39,8 +39,13 @@ class ParameterTuning(tk.Frame):
         self.crossover_var = tk.StringVar(value="0.8")
         self.retries_var = tk.StringVar(value="5")
 
-        # MA-specific parameter
+        # Algorithm-specific choices (only options implemented by each runner).
         self.local_steps_var = tk.StringVar(value="35")
+        self.ordering_var = tk.StringVar(value="original")
+        self.selection_var = tk.StringVar(value="tournament")
+        self.crossover_type_var = tk.StringVar(value="one_point")
+        self.mutation_type_var = tk.StringVar(value="random_reset")
+        self.survivor_var = tk.StringVar(value="elitism")
 
         self.build_ui()
 
@@ -126,7 +131,6 @@ class ParameterTuning(tk.Frame):
             highlightthickness=1,
             highlightbackground=BORDER
         )
-
         settings.pack(fill="x", pady=(0, 10))
 
         tk.Label(
@@ -135,64 +139,57 @@ class ParameterTuning(tk.Frame):
             font=("Arial", 9, "bold"),
             fg=LIGHT_RED,
             bg=CARD
-        ).grid(
-            row=0,
-            column=0,
-            columnspan=3,
-            sticky="w",
-            padx=14,
-            pady=(12, 8)
-        )
+        ).grid(row=0, column=0, columnspan=3, sticky="w", padx=14, pady=(12, 8))
 
-        self._field(
-            settings,
-            "Population Size",
-            self.population_var,
-            1,
-            "Number of candidate solutions in each generation. Default: 20"
-        )
-
-        self._field(
-            settings,
-            "Max Generations",
-            self.generations_var,
-            2,
-            "Maximum number of evolutionary iterations. Default: 100"
-        )
-
-        self._field(
-            settings,
-            "Mutation Rate (0 - 1)",
-            self.mutation_var,
-            3,
-            "Probability of mutation for each gene. Default: 0.05"
-        )
-
-        self._field(
-            settings,
-            "Crossover Rate (0 - 1)",
-            self.crossover_var,
-            4,
-            "Probability of crossover between parents. Default: 0.8"
-        )
-
-        self._field(
-            settings,
-            "Retries",
-            self.retries_var,
-            5,
-            "Number of attempts for each color count k. Default: 5"
-        )
-
-        if self.algorithm == "Memetic Algorithm":
-
-            self._field(
-                settings,
-                "Local Search Steps",
-                self.local_steps_var,
-                6,
-                "Number of local improvement attempts. Default: 35"
+        row = 1
+        if self.algorithm == "Backtracking Search":
+            self._choice(
+                settings, "Vertex Ordering", self.ordering_var, row,
+                [("Original Ordering", "original"), ("Degree Ordering", "degree")],
+                "Original keeps input order; Degree processes higher-degree vertices first."
             )
+        else:
+            self._field(settings, "Population Size", self.population_var, row,
+                        "Number of candidate solutions. Default: 20")
+            row += 1
+            self._field(settings, "Max Generations", self.generations_var, row,
+                        "Maximum evolutionary iterations. Default: 100")
+            row += 1
+            self._field(settings, "Mutation Rate (0 - 1)", self.mutation_var, row,
+                        "Probability of mutation. Default: 0.05")
+            row += 1
+            self._field(settings, "Crossover Rate (0 - 1)", self.crossover_var, row,
+                        "Probability of crossover. Default: 0.8")
+            row += 1
+            self._field(settings, "Retries", self.retries_var, row,
+                        "Attempts for each color count k. Default: 5")
+            row += 1
+
+            if self.algorithm == "Genetic Algorithm":
+                self._choice(settings, "Parent Selection", self.selection_var, row,
+                             [("Tournament Selection", "tournament"),
+                              ("Roulette Wheel Selection", "roulette_wheel")],
+                             "Choose exactly one of the two implemented GA selection methods.")
+                row += 1
+                self._choice(settings, "Crossover Type", self.crossover_type_var, row,
+                             [("One-Point", "one_point"), ("Two-Point", "two_point"),
+                              ("Three-Point", "three_point")],
+                             "Crossover operator used to create offspring.")
+                row += 1
+
+            self._choice(settings, "Mutation Type", self.mutation_type_var, row,
+                         [("Random Reset", "random_reset"),
+                          ("Conflict Directed", "conflict_directed")],
+                         "Select how chromosome genes are mutated.")
+            row += 1
+            self._choice(settings, "Survivor Strategy", self.survivor_var, row,
+                         [("Elitism", "elitism"), ("Generational", "generational")],
+                         "Elitism preserves the best candidates; Generational replaces the population.")
+            row += 1
+
+            if self.algorithm == "Memetic Algorithm":
+                self._field(settings, "Local Search Steps", self.local_steps_var, row,
+                            "Local improvement attempts per individual. Use 0 to disable Local Search.")
 
         settings.grid_columnconfigure(1, weight=1)
 
@@ -271,6 +268,26 @@ class ParameterTuning(tk.Frame):
             pady=7
         )
 
+    def _choice(self, parent, label, variable, row, options, help_text):
+        tk.Label(parent, text=label, font=("Arial", 9, "bold"),
+                 fg=GRAY, bg=CARD).grid(row=row, column=0, sticky="w",
+                                        padx=14, pady=6)
+        menu = tk.OptionMenu(parent, variable, *[value for _label, value in options])
+        menu.configure(bg="#121212", fg=WHITE, activebackground=CARD2,
+                       activeforeground=WHITE, relief="flat", bd=0,
+                       highlightthickness=1, highlightbackground=BORDER,
+                       font=("Arial", 9), width=19)
+        menu["menu"].configure(bg=CARD2, fg=WHITE, activebackground=RED,
+                               activeforeground=WHITE)
+        menu.grid(row=row, column=1, sticky="w", padx=(8, 14), pady=5, ipady=2)
+        labels = {value: label for label, value in options}
+        variable.trace_add("write", lambda *_args, m=menu, v=variable, d=labels:
+                           m.configure(text=d.get(v.get(), v.get())))
+        menu.configure(text=labels.get(variable.get(), variable.get()))
+        tk.Label(parent, text=help_text, font=("Arial", 8), fg=MUTED,
+                 bg=CARD, wraplength=470, justify="left").grid(
+                     row=row, column=2, sticky="w", padx=(0, 12), pady=5)
+
     # ==========================================
     # BUTTON
     # ==========================================
@@ -314,6 +331,9 @@ class ParameterTuning(tk.Frame):
     def validate_parameters(self):
 
         try:
+            if self.algorithm == "Backtracking Search":
+                return {"ordering": self.ordering_var.get()}
+
             population = int(self.population_var.get().strip())
             generations = int(self.generations_var.get().strip())
             mutation = float(self.mutation_var.get().strip())
@@ -360,21 +380,20 @@ class ParameterTuning(tk.Frame):
                 "max_generations": generations,
                 "mutation_rate": mutation,
                 "crossover_rate": crossover,
-                "retries": retries
+                "retries": retries,
+                "mutation_type": self.mutation_type_var.get(),
+                "survivor_strategy": self.survivor_var.get(),
+                "elitism": self.survivor_var.get() == "elitism"
             }
 
-            # MA-specific parameter
+            if self.algorithm == "Genetic Algorithm":
+                params["selection_method"] = self.selection_var.get()
+                params["crossover_type"] = self.crossover_type_var.get()
+
             if self.algorithm == "Memetic Algorithm":
-
-                local_steps = int(
-                    self.local_steps_var.get().strip()
-                )
-
-                if not 1 <= local_steps <= 1000:
-                    raise ValueError(
-                        "Local Search Steps must be between 1 and 1000."
-                    )
-
+                local_steps = int(self.local_steps_var.get().strip())
+                if not 0 <= local_steps <= 1000:
+                    raise ValueError("Local Search Steps must be between 0 and 1000.")
                 params["local_steps"] = local_steps
 
             return params

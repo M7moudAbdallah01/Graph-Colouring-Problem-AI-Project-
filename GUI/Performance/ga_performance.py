@@ -51,11 +51,16 @@ class GAPerformancePage(tk.Frame):
             ("Population Size", stats.get("population_size", "-")),
             ("Mutation Rate", stats.get("mutation_rate", "-")),
             ("Crossover Rate", stats.get("crossover_rate", "-")),
+            ("Selection", stats.get("selection_method", "-")),
+            ("Crossover", stats.get("crossover_type", "-")),
+            ("Mutation", stats.get("mutation_type", "-")),
+            ("Survivors", stats.get("survivor_strategy", "-")),
+            ("Retries", stats.get("retries", "-")),
         ]
 
         for index, (label, value) in enumerate(details):
             cell = tk.Frame(summary, bg=self.PANEL)
-            cell.grid(row=0, column=index, padx=12, pady=12, sticky="w")
+            cell.grid(row=index // 4, column=index % 4, padx=12, pady=8, sticky="w")
 
             tk.Label(
                 cell,

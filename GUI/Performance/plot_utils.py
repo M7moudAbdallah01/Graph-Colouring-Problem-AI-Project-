@@ -1,3 +1,5 @@
+import math
+
 BG = "#151515"
 GRID = "#343434"
 TEXT = "#D0D0D0"
@@ -21,7 +23,21 @@ def draw_line_chart(canvas, values, title, y_label="Fitness"):
                            fill=TEXT, font=("Arial", 10))
         return
 
-    numeric = [float(value) for value in values]
+    numeric = []
+    for value in values:
+        try:
+            number = float(value)
+        except (TypeError, ValueError):
+            continue
+        if math.isfinite(number):
+            numeric.append(number)
+
+    if not numeric:
+        canvas.create_text(width / 2, height / 2,
+                           text="Generation history contains no valid numeric values.",
+                           fill=TEXT, font=("Arial", 10))
+        return
+
     low, high = min(numeric), max(numeric)
     if high == low:
         padding = max(abs(high) * 0.05, 0.05)

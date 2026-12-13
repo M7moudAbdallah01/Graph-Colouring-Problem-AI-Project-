@@ -332,23 +332,9 @@ class GraphColoringApp(tk.Tk):
             )
             return
 
-        if algorithm in (
-            "Genetic Algorithm",
-            "Memetic Algorithm"
-        ):
-            self.show_parameter_tuning()
-
-        else:
-            params = {}
-
-            if algorithm == "Backtracking Search":
-                params["ordering"] = ordering
-
-            self.execute_algorithm(
-                algorithm,
-                graph_data,
-                params=params
-            )
+        # All algorithms use one configuration page. Backtracking exposes
+        # vertex ordering there; GA/MA expose their supported parameters.
+        self.show_parameter_tuning()
 
     # ==========================================
     # PARAMETER TUNING

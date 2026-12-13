@@ -41,10 +41,6 @@ class ChooseAlgorithm(tk.Frame):
             value="Backtracking Search"
         )
 
-        self.selected_ordering = tk.StringVar(
-            value="original"
-        )
-
         self.algorithm_cards = {}
 
         self.build_ui()
@@ -206,67 +202,6 @@ class ChooseAlgorithm(tk.Frame):
 
         self.refresh_cards()
 
-        # ==========================================
-        # BACKTRACKING ORDERING OPTIONS
-        # ==========================================
-
-        self.ordering_frame = tk.Frame(
-            self,
-            bg=CARD,
-            highlightthickness=1,
-            highlightbackground=BORDER
-        )
-
-        tk.Label(
-            self.ordering_frame,
-            text="Vertex Ordering Strategy",
-            font=("Arial", 10, "bold"),
-            fg=WHITE,
-            bg=CARD
-        ).pack(anchor="w", padx=14, pady=(9, 2))
-
-        tk.Label(
-            self.ordering_frame,
-            text="Choose how vertices are selected during the search.",
-            font=("Arial", 8),
-            fg=MUTED,
-            bg=CARD
-        ).pack(anchor="w", padx=14, pady=(0, 5))
-
-        ordering_options = tk.Frame(
-            self.ordering_frame,
-            bg=CARD
-        )
-        ordering_options.pack(anchor="w", padx=10, pady=(0, 7))
-
-        tk.Radiobutton(
-            ordering_options,
-            text="Original Ordering",
-            variable=self.selected_ordering,
-            value="original",
-            font=("Arial", 9),
-            fg=GRAY,
-            bg=CARD,
-            selectcolor=CARD2,
-            activebackground=CARD,
-            activeforeground=WHITE,
-            cursor="hand2"
-        ).pack(side="left", padx=(4, 20))
-
-        tk.Radiobutton(
-            ordering_options,
-            text="Degree Ordering",
-            variable=self.selected_ordering,
-            value="degree",
-            font=("Arial", 9),
-            fg=GRAY,
-            bg=CARD,
-            selectcolor=CARD2,
-            activebackground=CARD,
-            activeforeground=WHITE,
-            cursor="hand2"
-        ).pack(side="left")
-
         # Footer
         footer = tk.Frame(self, bg=BG)
         footer.pack(fill="x", padx=27, pady=(0, 13))
@@ -294,8 +229,6 @@ class ChooseAlgorithm(tk.Frame):
             bg=BG
         ).pack(pady=(0, 7))
 
-        # Update ordering visibility AFTER creating the footer
-        self.update_ordering_visibility()
 
     # ==========================================
     # ALGORITHM SELECTION
@@ -316,7 +249,6 @@ class ChooseAlgorithm(tk.Frame):
     def on_algorithm_changed(self):
 
         self.refresh_cards()
-        self.update_ordering_visibility()
 
     def refresh_cards(self):
 
@@ -328,25 +260,6 @@ class ChooseAlgorithm(tk.Frame):
                 highlightbackground=(
                     RED if name == selected else BORDER
                 )
-            )
-
-    # ==========================================
-    # ORDERING VISIBILITY
-    # ==========================================
-
-    def update_ordering_visibility(self):
-
-        # Hide first to prevent duplicate packing
-        self.ordering_frame.pack_forget()
-
-        # Show only for Backtracking Search
-        if self.selected_algorithm.get() == "Backtracking Search":
-
-            self.ordering_frame.pack(
-                fill="x",
-                padx=27,
-                pady=(0, 10),
-                before=self.winfo_children()[-2]
             )
 
     # ==========================================
@@ -387,18 +300,7 @@ class ChooseAlgorithm(tk.Frame):
             return
 
         if callable(self.on_solve):
-
-            if algorithm == "Backtracking Search":
-                self.on_solve(
-                    algorithm,
-                    self.graph_data,
-                    self.selected_ordering.get()
-                )
-            else:
-                self.on_solve(
-                    algorithm,
-                    self.graph_data
-                )
+            self.on_solve(algorithm, self.graph_data)
 
         else:
 

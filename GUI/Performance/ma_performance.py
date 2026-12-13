@@ -52,11 +52,15 @@ class MAPerformancePage(tk.Frame):
             ("Mutation Rate", stats.get("mutation_rate", "-")),
             ("Crossover Rate", stats.get("crossover_rate", "-")),
             ("Max Local Iterations", stats.get("local_steps", "-")),
+            ("Mutation", stats.get("mutation_type", "-")),
+            ("Survivors", stats.get("survivor_strategy", "-")),
+            ("Retries", stats.get("retries", "-")),
+            ("Local Search", "Disabled" if stats.get("local_steps") == 0 else "Enabled"),
         ]
 
         for index, (label, value) in enumerate(details):
             cell = tk.Frame(summary, bg=self.PANEL)
-            cell.grid(row=0, column=index, padx=9, pady=12, sticky="w")
+            cell.grid(row=index // 4, column=index % 4, padx=9, pady=8, sticky="w")
 
             tk.Label(
                 cell,
