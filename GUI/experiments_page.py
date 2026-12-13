@@ -1,9 +1,22 @@
+import queue
 import threading
 import tkinter as tk
 from tkinter import messagebox, ttk
 
-from Algorithms.genetic_experiments import run_parameter_experiment as run_ga_parameter_experiment
-from Algorithms.memetic_experiments import run_parameter_experiment as run_ma_parameter_experiment
+from Algorithms.genetic_experiments import (
+    run_parameter_experiment as run_ga_parameter_experiment,
+    compare_selection_methods as compare_ga_selection,
+    compare_crossover_types as compare_ga_crossover,
+    compare_mutation_types as compare_ga_mutation,
+    compare_survivor_strategies as compare_ga_survivors,
+)
+from Algorithms.memetic_experiments import (
+    run_parameter_experiment as run_ma_parameter_experiment,
+    compare_selection_methods as compare_ma_selection,
+    compare_crossover_types as compare_ma_crossover,
+    compare_mutation_types as compare_ma_mutation,
+    compare_survivor_strategies as compare_ma_survivors,
+)
 from GUI.Performance.plot_utils import draw_experiment_chart
 
 
@@ -25,8 +38,12 @@ class ExperimentsPage(tk.Frame):
     }
     MA_PARAMETER_OPTIONS = {
         **GA_PARAMETER_OPTIONS,
-        "Max Local Iterations": ("max_local_iterations", "10, 25, 50, 100"),
+        "Max Local Iterations": ("max_local_iterations", "0, 10, 25, 50"),
     }
+    EXPERIMENT_MODES = (
+        "Parameter Tuning", "Parent Selection", "Crossover Type",
+        "Mutation Type", "Survivor Strategy",
+    )
 
     def __init__(self, parent, graph_data, on_back=None, algorithm="Genetic Algorithm"):
         super().__init__(parent, bg=self.BG)
@@ -39,6 +56,7 @@ class ExperimentsPage(tk.Frame):
             self.MA_PARAMETER_OPTIONS if algorithm == "Memetic Algorithm"
             else self.GA_PARAMETER_OPTIONS
         )
+        self.mode_var = tk.StringVar(value="Parameter Tuning")
         self.parameter_var = tk.StringVar(value="Population Size")
         self.values_var = tk.StringVar(value="10, 20, 50, 100")
         self.runs_var = tk.StringVar(value="3")
@@ -51,6 +69,8 @@ class ExperimentsPage(tk.Frame):
         self.plot_widget = None
         self.last_results = None
         self.last_parameter = None
+        self._worker_queue = queue.Queue()
+        self._poll_job = None
         self._build_ui()
 
     def _build_ui(self):
@@ -93,45 +113,38 @@ class ExperimentsPage(tk.Frame):
         controls = tk.Frame(self, bg=self.PANEL)
         controls.pack(fill="x", padx=28, pady=(0, 12))
 
-        tk.Label(
-            controls, text="Parameter", fg=self.GRAY, bg=self.PANEL,
-            font=("Arial", 9, "bold")
-        ).grid(row=0, column=0, sticky="w", padx=12, pady=(12, 4))
-        parameter_box = ttk.Combobox(
-            controls, textvariable=self.parameter_var,
-            values=list(self.parameter_options), state="readonly", width=24
-        )
-        parameter_box.grid(row=1, column=0, sticky="w", padx=12, pady=(0, 12))
-        parameter_box.bind("<<ComboboxSelected>>", self._on_parameter_changed)
+        tk.Label(controls, text="Experiment Type", fg=self.GRAY, bg=self.PANEL,
+                 font=("Arial", 9, "bold")).grid(row=0, column=0, sticky="w", padx=10, pady=(10, 4))
+        mode_box = ttk.Combobox(controls, textvariable=self.mode_var,
+                                values=self.EXPERIMENT_MODES, state="readonly", width=21)
+        mode_box.grid(row=1, column=0, sticky="w", padx=10, pady=(0, 10))
+        mode_box.bind("<<ComboboxSelected>>", self._on_mode_changed)
 
-        tk.Label(
-            controls, text="Values (comma separated)", fg=self.GRAY, bg=self.PANEL,
-            font=("Arial", 9, "bold")
-        ).grid(row=0, column=1, sticky="w", padx=12, pady=(12, 4))
-        tk.Entry(
-            controls, textvariable=self.values_var, width=34,
-            bg="#292929", fg=self.WHITE, insertbackground=self.WHITE,
-            relief="flat"
-        ).grid(row=1, column=1, sticky="w", padx=12, pady=(0, 12), ipady=7)
+        tk.Label(controls, text="Parameter", fg=self.GRAY, bg=self.PANEL,
+                 font=("Arial", 9, "bold")).grid(row=0, column=1, sticky="w", padx=10, pady=(10, 4))
+        self.parameter_box = ttk.Combobox(controls, textvariable=self.parameter_var,
+                                          values=list(self.parameter_options), state="readonly", width=21)
+        self.parameter_box.grid(row=1, column=1, sticky="w", padx=10, pady=(0, 10))
+        self.parameter_box.bind("<<ComboboxSelected>>", self._on_parameter_changed)
 
-        tk.Label(
-            controls, text="Runs per configuration", fg=self.GRAY, bg=self.PANEL,
-            font=("Arial", 9, "bold")
-        ).grid(row=0, column=2, sticky="w", padx=12, pady=(12, 4))
-        tk.Entry(
-            controls, textvariable=self.runs_var, width=10,
-            bg="#292929", fg=self.WHITE, insertbackground=self.WHITE,
-            relief="flat"
-        ).grid(row=1, column=2, sticky="w", padx=12, pady=(0, 12), ipady=7)
+        tk.Label(controls, text="Values (comma separated)", fg=self.GRAY, bg=self.PANEL,
+                 font=("Arial", 9, "bold")).grid(row=0, column=2, sticky="w", padx=10, pady=(10, 4))
+        self.values_entry = tk.Entry(controls, textvariable=self.values_var, width=27,
+                                     bg="#292929", fg=self.WHITE, insertbackground=self.WHITE, relief="flat")
+        self.values_entry.grid(row=1, column=2, sticky="w", padx=10, pady=(0, 10), ipady=7)
 
-        self.run_button = tk.Button(
-            controls, text="Run Experiments", command=self._start_experiment,
-            bg=self.RED, fg=self.WHITE, activebackground="#D63838",
-            activeforeground=self.WHITE, relief="flat", cursor="hand2",
-            font=("Arial", 9, "bold"), padx=14, pady=8
-        )
-        self.run_button.grid(row=1, column=3, padx=12, pady=(0, 12))
-        controls.grid_columnconfigure(1, weight=1)
+        tk.Label(controls, text="Runs per configuration", fg=self.GRAY, bg=self.PANEL,
+                 font=("Arial", 9, "bold")).grid(row=0, column=3, sticky="w", padx=10, pady=(10, 4))
+        tk.Entry(controls, textvariable=self.runs_var, width=8, bg="#292929", fg=self.WHITE,
+                 insertbackground=self.WHITE, relief="flat").grid(row=1, column=3, sticky="w", padx=10, pady=(0, 10), ipady=7)
+
+        self.run_button = tk.Button(controls, text="Run Experiments", command=self._start_experiment,
+                                    bg=self.RED, fg=self.WHITE, activebackground="#D63838",
+                                    activeforeground=self.WHITE, relief="flat", cursor="hand2",
+                                    font=("Arial", 9, "bold"), padx=12, pady=8)
+        self.run_button.grid(row=1, column=4, padx=10, pady=(0, 10))
+        controls.grid_columnconfigure(2, weight=1)
+        self._on_mode_changed()
 
         results_panel = tk.Frame(self, bg=self.PANEL)
         results_panel.pack(fill="both", expand=True, padx=28, pady=(0, 10))
@@ -196,6 +209,12 @@ class ExperimentsPage(tk.Frame):
             bg=self.BG, font=("Arial", 9)
         ).pack(side="left")
 
+    def _on_mode_changed(self, _event=None):
+        parameter_mode = self.mode_var.get() == "Parameter Tuning"
+        self.values_entry.configure(state="normal" if parameter_mode else "disabled")
+        self.parameter_box.configure(state="readonly" if parameter_mode else "disabled")
+        self.values_var.set("10, 20, 50, 100" if parameter_mode else "Compared automatically")
+
     def _on_parameter_changed(self, _event=None):
         _key, suggested = self.parameter_options[self.parameter_var.get()]
         self.values_var.set(suggested)
@@ -213,10 +232,10 @@ class ExperimentsPage(tk.Frame):
         try:
             if parameter in ("population_size", "max_generations", "max_local_iterations"):
                 values = [int(value) for value in raw_values]
-                minimum = 3 if parameter == "population_size" else 1
+                minimum = 3 if parameter == "population_size" else (0 if parameter == "max_local_iterations" else 1)
                 if any(value < minimum for value in values):
                     raise ValueError(
-                        "Population Size must be at least 3; Generations and Local Search Iterations must be at least 1."
+                        "Population Size must be at least 3; Generations must be at least 1; Local Search Iterations cannot be negative."
                     )
             else:
                 values = [float(value) for value in raw_values]
@@ -233,9 +252,14 @@ class ExperimentsPage(tk.Frame):
 
     def _start_experiment(self):
         try:
-            label = self.parameter_var.get()
-            parameter, _suggested = self.parameter_options[label]
-            values = self._parse_values(parameter)
+            mode = self.mode_var.get()
+            if mode == "Parameter Tuning":
+                label = self.parameter_var.get()
+                parameter = self.parameter_options[label][0]
+                values = self._parse_values(parameter)
+            else:
+                parameter = None
+                values = None
             runs = int(self.runs_var.get())
             if runs < 1 or runs > 20:
                 raise ValueError("Runs per configuration must be between 1 and 20.")
@@ -260,30 +284,51 @@ class ExperimentsPage(tk.Frame):
         }
         thread = threading.Thread(
             target=self._run_worker,
-            args=(graph, parameter, values, runs),
+            args=(graph, mode, parameter, values, runs),
             daemon=True,
         )
         thread.start()
+        self._poll_job = self.after(100, self._poll_worker)
 
-    def _run_worker(self, graph, parameter, values, runs):
+    def _run_worker(self, graph, experiment_type, parameter, values, runs):
         try:
-            experiment_runner = (
-                run_ma_parameter_experiment
-                if self.algorithm == "Memetic Algorithm"
-                else run_ga_parameter_experiment
-            )
-            results = experiment_runner(
-                num_nodes=graph["vertices"],
-                edges=graph["edges"],
-                parameter=parameter,
-                values=values,
-                runs=runs,
-            )
-            self.after(
-                0, lambda: self._show_results(results, parameter, runs)
-            )
+            is_ma = self.algorithm == "Memetic Algorithm"
+            parameter_runner = run_ma_parameter_experiment if is_ma else run_ga_parameter_experiment
+            comparison_runners = {
+                "Parent Selection": compare_ma_selection if is_ma else compare_ga_selection,
+                "Crossover Type": compare_ma_crossover if is_ma else compare_ga_crossover,
+                "Mutation Type": compare_ma_mutation if is_ma else compare_ga_mutation,
+                "Survivor Strategy": compare_ma_survivors if is_ma else compare_ga_survivors,
+            }
+            if experiment_type == "Parameter Tuning":
+                results = parameter_runner(
+                    num_nodes=graph["vertices"], edges=graph["edges"],
+                    parameter=parameter, values=values, runs=runs,
+                )
+                chart_parameter = parameter
+            else:
+                compared = comparison_runners[experiment_type](
+                    num_nodes=graph["vertices"], edges=graph["edges"], runs=runs,
+                )
+                results = [dict(value=name, **summary) for name, summary in compared.items()]
+                chart_parameter = experiment_type
+            self._worker_queue.put(("success", results, chart_parameter, runs))
         except Exception as error:
-            self.after(0, lambda message=str(error): self._show_error(message))
+            self._worker_queue.put(("error", str(error), None, None))
+
+    def _poll_worker(self):
+        if not self.winfo_exists():
+            return
+        try:
+            outcome = self._worker_queue.get_nowait()
+        except queue.Empty:
+            self._poll_job = self.after(100, self._poll_worker)
+            return
+        self._poll_job = None
+        if outcome[0] == "success":
+            self._show_results(outcome[1], outcome[2], outcome[3])
+        else:
+            self._show_error(outcome[1])
 
     def _show_error(self, message):
         self.run_button.configure(state="normal")
@@ -340,5 +385,8 @@ class ExperimentsPage(tk.Frame):
             self._draw_chart()
 
     def _go_back(self):
+        if self._poll_job is not None:
+            self.after_cancel(self._poll_job)
+            self._poll_job = None
         if self.on_back:
             self.on_back()

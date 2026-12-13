@@ -7,7 +7,7 @@ def run_experiments(
     max_generations=MAX_GENERATIONS, mutation_rate=MUTATION_RATE,
     crossover_rate=CROSSOVER_RATE, retries=RETRIES, max_local_iterations=35,
     mutation_type="random_reset", survivor_strategy="elitism", elitism=True,
-    verbose=False,
+    selection_method="tournament", crossover_type="one_point", verbose=False,
 ):
     if not isinstance(num_nodes, int) or num_nodes < 1:
         raise ValueError("num_nodes must be a positive integer.")
@@ -40,7 +40,8 @@ def run_experiments(
             mutation_rate=mutation_rate, crossover_rate=crossover_rate,
             retries=retries, max_local_iterations=max_local_iterations,
             mutation_type=mutation_type, survivor_strategy=survivor_strategy,
-            elitism=elitism,
+            elitism=elitism, selection_method=selection_method,
+            crossover_type=crossover_type,
         )
         succeeded = solution is not None
         details.append({
@@ -73,6 +74,31 @@ def run_experiments(
         "run_details": details,
     }
 
+
+
+def compare_selection_methods(num_nodes, edges, methods=("tournament", "roulette_wheel"), runs=10, **params):
+    """Compare the two supported parent-selection methods for MA."""
+    if set(methods) - {"tournament", "roulette_wheel"}:
+        raise ValueError("Only tournament and roulette_wheel are supported.")
+    return {
+        method: run_experiments(
+            num_nodes, edges, runs=runs, selection_method=method, **params
+        )
+        for method in methods
+    }
+
+
+def compare_crossover_types(num_nodes, edges, types=("one_point", "two_point", "three_point"), runs=10, **params):
+    """Compare the existing one-, two- and three-point crossover operators."""
+    allowed = {"one_point", "two_point", "three_point"}
+    if set(types) - allowed:
+        raise ValueError("Unsupported crossover type.")
+    return {
+        crossover_type: run_experiments(
+            num_nodes, edges, runs=runs, crossover_type=crossover_type, **params
+        )
+        for crossover_type in types
+    }
 
 def compare_survivor_strategies(num_nodes, edges, strategies=("elitism", "generational"), runs=10, **params):
     if set(strategies) - {"elitism", "generational"}:

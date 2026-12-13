@@ -165,11 +165,11 @@ class ParameterTuning(tk.Frame):
                         "Attempts for each color count k. Default: 5")
             row += 1
 
-            if self.algorithm == "Genetic Algorithm":
+            if self.algorithm in ("Genetic Algorithm", "Memetic Algorithm"):
                 self._choice(settings, "Parent Selection", self.selection_var, row,
                              [("Tournament Selection", "tournament"),
                               ("Roulette Wheel Selection", "roulette_wheel")],
-                             "Choose exactly one of the two implemented GA selection methods.")
+                             "Choose one of the two supported parent-selection methods.")
                 row += 1
                 self._choice(settings, "Crossover Type", self.crossover_type_var, row,
                              [("One-Point", "one_point"), ("Two-Point", "two_point"),
@@ -386,7 +386,7 @@ class ParameterTuning(tk.Frame):
                 "elitism": self.survivor_var.get() == "elitism"
             }
 
-            if self.algorithm == "Genetic Algorithm":
+            if self.algorithm in ("Genetic Algorithm", "Memetic Algorithm"):
                 params["selection_method"] = self.selection_var.get()
                 params["crossover_type"] = self.crossover_type_var.get()
 

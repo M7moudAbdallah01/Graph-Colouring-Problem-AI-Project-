@@ -51,6 +51,8 @@ class MAPerformancePage(tk.Frame):
             ("Population Size", stats.get("population_size", "-")),
             ("Mutation Rate", stats.get("mutation_rate", "-")),
             ("Crossover Rate", stats.get("crossover_rate", "-")),
+            ("Parent Selection", stats.get("selection_method", "-")),
+            ("Crossover Type", stats.get("crossover_type", "-")),
             ("Max Local Iterations", stats.get("local_steps", "-")),
             ("Mutation", stats.get("mutation_type", "-")),
             ("Survivors", stats.get("survivor_strategy", "-")),

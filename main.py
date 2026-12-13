@@ -129,6 +129,8 @@ def run_memetic(graph_data, **params):
     mutation_type = params.get("mutation_type", "random_reset")
     survivor_strategy = params.get("survivor_strategy", "elitism")
     elitism = params.get("elitism", True)
+    selection_method = params.get("selection_method", "tournament")
+    crossover_type = params.get("crossover_type", "one_point")
 
     solution, k, execution_time, history, population, total_generations = find_memetic_min_colors(
         num_nodes=num_nodes,
@@ -142,6 +144,8 @@ def run_memetic(graph_data, **params):
         mutation_type=mutation_type,
         survivor_strategy=survivor_strategy,
         elitism=elitism,
+        selection_method=selection_method,
+        crossover_type=crossover_type,
     )
 
     success = solution is not None
@@ -182,6 +186,8 @@ def run_memetic(graph_data, **params):
             "mutation_type": mutation_type,
             "survivor_strategy": survivor_strategy,
             "elitism": elitism,
+            "selection_method": selection_method,
+            "crossover_type": crossover_type,
         },
         "performance_history": list(history or [])
     }
