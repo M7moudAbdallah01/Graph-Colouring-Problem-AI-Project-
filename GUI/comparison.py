@@ -149,7 +149,8 @@ class ComparisonPage(tk.Frame):
         on_new_graph=None,
         graph_data=None,
         on_experiments=None,
-        on_performance=None
+        on_performance=None,
+        on_execution_time_comparison=None
     ):
         super().__init__(parent, bg=self.BG)
 
@@ -165,6 +166,7 @@ class ComparisonPage(tk.Frame):
         self.on_new_graph = on_new_graph
         self.on_experiments = on_experiments
         self.on_performance = on_performance
+        self.on_execution_time_comparison = on_execution_time_comparison
 
         self.canvas = None
         self.table_frame = None
@@ -739,6 +741,21 @@ class ComparisonPage(tk.Frame):
 
         tk.Button(
             footer,
+            text="Execution Time Comparison",
+            command=self.go_execution_time_comparison,
+            bg=self.RED,
+            fg=self.WHITE,
+            activebackground=self.LIGHT_RED,
+            activeforeground=self.WHITE,
+            font=("Arial", 9, "bold"),
+            relief="flat",
+            cursor="hand2",
+            padx=12,
+            pady=8
+        ).pack(side="right", padx=10)
+
+        tk.Button(
+            footer,
             text="MA Experiments",
             command=lambda: self.go_experiments("Memetic Algorithm"),
             bg="#3A3A3A",
@@ -811,3 +828,8 @@ class ComparisonPage(tk.Frame):
 
         if self.on_experiments:
             self.on_experiments(algorithm)
+
+    def go_execution_time_comparison(self):
+
+        if callable(self.on_execution_time_comparison):
+            self.on_execution_time_comparison()

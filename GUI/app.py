@@ -11,6 +11,7 @@ from GUI.comparison import ComparisonPage
 from GUI.experiments_page import ExperimentsPage
 from GUI.Performance.ga_performance import GAPerformancePage
 from GUI.Performance.ma_performance import MAPerformancePage
+from GUI.Performance.execution_time_comparison import ExecutionTimeComparisonPage
 
 
 # ==========================================
@@ -44,6 +45,7 @@ class GraphColoringApp(tk.Tk):
         self.comparison_page = None
         self.experiments_page = None
         self.performance_page = None
+        self.execution_time_comparison_page = None
 
         # Application data
         self.graph_data = None
@@ -691,7 +693,8 @@ class GraphColoringApp(tk.Tk):
             on_run_another=self.return_to_algorithm_selection,
             on_new_graph=self.start_new_graph,
             on_experiments=self.show_experiments,
-            on_performance=self.show_performance
+            on_performance=self.show_performance,
+            on_execution_time_comparison=self.show_execution_time_comparison
         )
 
         self.show_page(self.comparison_page)
@@ -734,6 +737,19 @@ class GraphColoringApp(tk.Tk):
         self.destroy_page("performance_page")
         self.show_comparison()
 
+    def show_execution_time_comparison(self):
+        self.destroy_page("execution_time_comparison_page")
+        self.execution_time_comparison_page = ExecutionTimeComparisonPage(
+            self,
+            comparison=self.comparison_page.comparison if self.comparison_page else {},
+            on_back=self.return_to_comparison_from_execution_time
+        )
+        self.show_page(self.execution_time_comparison_page)
+
+    def return_to_comparison_from_execution_time(self):
+        self.destroy_page("execution_time_comparison_page")
+        self.show_comparison()
+
     # ==========================================
     # PARAMETER EXPERIMENTS
     # ==========================================
@@ -768,6 +784,7 @@ class GraphColoringApp(tk.Tk):
         self.destroy_page("comparison_page")
         self.destroy_page("experiments_page")
         self.destroy_page("performance_page")
+        self.destroy_page("execution_time_comparison_page")
 
         self.graph_data = None
         self.selected_algorithm = None
