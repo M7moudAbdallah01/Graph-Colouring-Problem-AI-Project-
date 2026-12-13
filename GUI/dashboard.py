@@ -1,7 +1,5 @@
 import tkinter as tk
 from tkinter import font
-
-
 class Dashboard(tk.Frame):
 
     def __init__(self, master, on_continue):

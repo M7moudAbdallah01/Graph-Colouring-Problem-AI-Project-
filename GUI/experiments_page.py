@@ -2,7 +2,7 @@ import threading
 import tkinter as tk
 from tkinter import messagebox, ttk
 
-from Algorithms.experiments import run_parameter_experiment as run_ga_parameter_experiment
+from Algorithms.genetic_experiments import run_parameter_experiment as run_ga_parameter_experiment
 from Algorithms.memetic_experiments import run_parameter_experiment as run_ma_parameter_experiment
 from GUI.Performance.plot_utils import draw_experiment_chart
 

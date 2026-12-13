@@ -1,7 +1,6 @@
 import tkinter as tk
 from tkinter import messagebox
 
-
 from GUI.dashboard import Dashboard
 from GUI.graph_input import GraphInput
 from GUI.choose_algorithm import ChooseAlgorithm

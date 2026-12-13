@@ -4,18 +4,6 @@ from Algorithms.Backtracking import find_chromatic_number
 from Algorithms.genetic_algorithm import find_min_colors as find_ga_min_colors
 from Algorithms.memetic_algorithm import find_min_colors as find_memetic_min_colors
 
-# Example graph data for testing
-# graph_data = {
-#     "vertices": 3,
-#     "edges": [(0, 1), (1, 2), (0, 2)],
-#     "adjacency": {
-#         0: {1, 2},
-#         1: {0, 2},
-#         2: {0, 1}
-#     }
-# }
-
-
 def run_backtracking(graph_data, **params):
 
     graph = graph_data["adjacency"]
@@ -173,7 +161,6 @@ def run_memetic(graph_data, **params):
         },
         "performance_history": list(history or [])
     }
-
 
 if __name__ == "__main__":
 

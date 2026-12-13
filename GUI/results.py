@@ -3,7 +3,6 @@ from tkinter import font
 
 from GUI.graph_layout import calculate_graph_positions
 
-
 class Results(tk.Frame):
 
     BG = "#111111"

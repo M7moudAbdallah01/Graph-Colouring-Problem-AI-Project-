@@ -1,4 +1,3 @@
-
 _PRESETS = {
     "Small Graph (10 vertices)": {
         "vertices": 10,

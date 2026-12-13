@@ -1,9 +1,7 @@
 import math
 import networkx as nx
 
-
 def calculate_graph_positions(vertices, edges, width, height, node_radius=18):
-    """Return centered NetworkX spring-layout coordinates within the canvas."""
     if vertices <= 0:
         return {}
 
