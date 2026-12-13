@@ -1,5 +1,5 @@
 
-from .genetic_algorithm import (
+from genetic_algorithm import (
     POPULATION_SIZE,
     MAX_GENERATIONS,
     MUTATION_RATE,
@@ -18,10 +18,9 @@ def run_experiments(
     mutation_rate=MUTATION_RATE,
     crossover_rate=CROSSOVER_RATE,
     retries=RETRIES,
+    crossover_type="one_point",
     verbose=False,
 ):
-    """Run the GA repeatedly on the supplied graph and summarize the runs."""
-
     if not isinstance(num_nodes, int) or num_nodes < 1:
         raise ValueError("num_nodes must be a positive integer.")
 
@@ -69,6 +68,7 @@ def run_experiments(
                 mutation_rate=mutation_rate,
                 crossover_rate=crossover_rate,
                 retries=retries,
+                crossover_type=crossover_type,
             )
         )
 
@@ -120,6 +120,28 @@ def run_experiments(
         "run_details": run_details,
     }
 
+def compare_crossover_types(
+    num_nodes,
+    edges,
+    types=("one_point", "two_point", "three_point"),
+    runs=10,
+):
+    results = {}
+    for crossover_type in types:
+        print("\n" + "=" * 40)
+        print(f"Testing {crossover_type}")
+        print("=" * 40)
+        summary = run_experiments(
+            num_nodes=num_nodes,
+            edges=edges,
+            runs=runs,
+            crossover_type=crossover_type,
+            verbose=True,
+        )
+        results[crossover_type] = summary
+        print("\nSummary:")
+        print_average(summary)
+    return results
 
 def run_parameter_experiment(
     num_nodes,
