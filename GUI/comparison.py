@@ -126,9 +126,7 @@ def get_comparison_summary(comparison):
     }
 
 
-# ==========================================
 # COMPARISON PAGE
-# ==========================================
 
 class ComparisonPage(tk.Frame):
 
@@ -174,10 +172,8 @@ class ComparisonPage(tk.Frame):
 
         self.create_widgets()
 
-    # ==========================================
-    # MAIN WIDGETS
-    # ==========================================
-
+        # MAIN WIDGETS
+    
     def create_widgets(self):
 
         # Fixed header
@@ -272,10 +268,8 @@ class ComparisonPage(tk.Frame):
         # Independent fixed footer
         self.create_footer()
 
-    # ==========================================
-    # SCROLLABLE AREA
-    # ==========================================
-
+        # SCROLLABLE AREA
+    
     def create_scrollable_area(self, parent):
 
         # This frame contains ONLY the experiments table
@@ -369,10 +363,8 @@ class ComparisonPage(tk.Frame):
             self.unbind_mousewheel
         )
 
-    # ==========================================
-    # SCROLLBAR FUNCTIONS
-    # ==========================================
-
+        # SCROLLBAR FUNCTIONS
+    
     def update_scroll_region(self, event=None):
 
         if self.canvas is not None:
@@ -435,10 +427,8 @@ class ComparisonPage(tk.Frame):
         elif event.num == 5:
             self.canvas.yview_scroll(1, "units")
 
-    # ==========================================
-    # COMPARISON TABLE
-    # ==========================================
-
+        # COMPARISON TABLE
+    
     def create_comparison_table(self, parent):
 
         table = tk.Frame(
@@ -620,10 +610,8 @@ class ComparisonPage(tk.Frame):
                 pady=(0, 5)
             )
 
-    # ==========================================
-    # BEST SOLUTION
-    # ==========================================
-
+        # BEST SOLUTION
+    
     def create_best_solution(self, parent, best):
 
         best_frame = tk.Frame(
@@ -678,10 +666,8 @@ class ComparisonPage(tk.Frame):
             pady=(5, 10)
         )
 
-    # ==========================================
-    # FOOTER BUTTONS
-    # ==========================================
-
+        # FOOTER BUTTONS
+    
     def create_footer(self):
 
         # Separate footer box outside the comparison panel
@@ -805,10 +791,8 @@ class ComparisonPage(tk.Frame):
             padx=10
         )
 
-    # ==========================================
-    # NAVIGATION
-    # ==========================================
-
+        # NAVIGATION
+    
     def go_back(self):
 
         if self.on_back:

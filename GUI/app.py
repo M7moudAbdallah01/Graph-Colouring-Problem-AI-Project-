@@ -13,10 +13,7 @@ from GUI.Performance.ma_performance import MAPerformancePage
 from GUI.Performance.execution_time_comparison import ExecutionTimeComparisonPage
 
 
-# ==========================================
 # MAIN APPLICATION
-# ==========================================
-
 class GraphColoringApp(tk.Tk):
 
     ALGORITHMS = (
@@ -60,9 +57,8 @@ class GraphColoringApp(tk.Tk):
         self.center_window()
         self.show_dashboard()
 
-    # ==========================================
+    
     # WINDOW MANAGEMENT
-    # ==========================================
 
     def center_window(self):
         self.update_idletasks()
@@ -75,9 +71,7 @@ class GraphColoringApp(tk.Tk):
 
         self.geometry(f"{width}x{height}+{x}+{y}")
 
-    # ==========================================
     # EXPERIMENT SIGNATURE
-    # ==========================================
 
     @staticmethod
     def freeze_value(value):
@@ -177,9 +171,7 @@ class GraphColoringApp(tk.Tk):
             params_signature
         )
 
-    # ==========================================
     # PAGE MANAGEMENT
-    # ==========================================
 
     def hide_current_page(self):
         if self.current_page is not None:
@@ -204,9 +196,7 @@ class GraphColoringApp(tk.Tk):
             page.destroy()
             setattr(self, attribute, None)
 
-    # ==========================================
     # DASHBOARD
-    # ==========================================
 
     def show_dashboard(self):
         if self.dashboard_page is None:
@@ -217,9 +207,7 @@ class GraphColoringApp(tk.Tk):
 
         self.show_page(self.dashboard_page)
 
-    # ==========================================
     # GRAPH INPUT
-    # ==========================================
 
     def show_graph_input(self):
         if self.graph_input_page is None:
@@ -241,9 +229,7 @@ class GraphColoringApp(tk.Tk):
         else:
             self.show_graph_input()
 
-    # ==========================================
     # ALGORITHM SELECTION
-    # ==========================================
 
     def show_algorithm_selection(
         self,
@@ -280,9 +266,7 @@ class GraphColoringApp(tk.Tk):
                 reset_comparison=False
             )
 
-    # ==========================================
     # ALGORITHM REGISTRATION
-    # ==========================================
 
     def register_algorithm(self, algorithm, runner):
         """
@@ -309,9 +293,7 @@ class GraphColoringApp(tk.Tk):
 
         self.algorithm_runners[algorithm] = runner
 
-    # ==========================================
     # ALGORITHM ROUTING
-    # ==========================================
 
     def run_selected_algorithm(
         self,
@@ -336,9 +318,7 @@ class GraphColoringApp(tk.Tk):
         # vertex ordering there; GA/MA expose their supported parameters.
         self.show_parameter_tuning()
 
-    # ==========================================
     # PARAMETER TUNING
-    # ==========================================
 
     def show_parameter_tuning(self):
         self.destroy_page("parameter_page")
@@ -355,9 +335,9 @@ class GraphColoringApp(tk.Tk):
 
         self.show_page(self.parameter_page)
 
-    # ==========================================
+    
     # PENDING RESULT
-    # ==========================================
+    
 
     def create_pending_result(self, algorithm, params=None):
         """
@@ -380,10 +360,9 @@ class GraphColoringApp(tk.Tk):
             "statistics": statistics
         }
 
-    # ==========================================
+    
     # RESULT VALIDATION
-    # ==========================================
-
+    
     def validate_algorithm_result(self, result, graph_data):
         if not isinstance(result, dict):
             raise TypeError(
@@ -477,9 +456,9 @@ class GraphColoringApp(tk.Tk):
 
         return result
 
-    # ==========================================
+    
     # FIND EXISTING EXPERIMENT
-    # ==========================================
+    
 
     def find_existing_experiment(self, signature):
         """
@@ -497,10 +476,9 @@ class GraphColoringApp(tk.Tk):
 
         return None, None
 
-    # ==========================================
+    
     # ALGORITHM EXECUTION
-    # ==========================================
-
+    
     def execute_algorithm(
         self,
         algorithm,
@@ -623,10 +601,9 @@ class GraphColoringApp(tk.Tk):
         finally:
             self.configure(cursor="")
 
-    # ==========================================
+    
     # RESULTS
-    # ==========================================
-
+    
     def show_results(self, result=None):
         self.destroy_page("results_page")
 
@@ -661,10 +638,9 @@ class GraphColoringApp(tk.Tk):
                 reset_comparison=False
             )
 
-    # ==========================================
+    
     # COMPARISON
-    # ==========================================
-
+    
     def show_comparison(self):
         self.destroy_page("experiments_page")
         self.destroy_page("performance_page")
@@ -691,10 +667,9 @@ class GraphColoringApp(tk.Tk):
             self.show_results(self.algorithm_result)
 
 
-    # ==========================================
+    
     # SINGLE-RUN PERFORMANCE PAGES
-    # ==========================================
-
+    
     def show_performance(self, algorithm, result):
         self.destroy_page("performance_page")
 
@@ -735,10 +710,9 @@ class GraphColoringApp(tk.Tk):
         self.destroy_page("execution_time_comparison_page")
         self.show_comparison()
 
-    # ==========================================
+    
     # PARAMETER EXPERIMENTS
-    # ==========================================
-
+    
     def show_experiments(self, algorithm="Genetic Algorithm"):
         """Open parameter experiments for GA or MA on the current graph."""
         if not self.graph_data:
@@ -758,10 +732,9 @@ class GraphColoringApp(tk.Tk):
         )
         self.show_page(self.experiments_page)
 
-    # ==========================================
+    
     # NEW GRAPH
-    # ==========================================
-
+    
     def start_new_graph(self):
         self.destroy_page("results_page")
         self.destroy_page("parameter_page")

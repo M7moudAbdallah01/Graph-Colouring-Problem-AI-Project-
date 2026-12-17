@@ -45,10 +45,9 @@ class ChooseAlgorithm(tk.Frame):
 
         self.build_ui()
 
-    # ==========================================
+    
     # BUTTON
-    # ==========================================
-
+    
     def button(self, parent, text, command, bg=RED, active=LIGHT_RED):
         return tk.Button(
             parent,
@@ -64,10 +63,9 @@ class ChooseAlgorithm(tk.Frame):
             cursor="hand2"
         )
 
-    # ==========================================
+    
     # BUILD UI
-    # ==========================================
-
+    
     def build_ui(self):
 
         # Header
@@ -230,10 +228,9 @@ class ChooseAlgorithm(tk.Frame):
         ).pack(pady=(0, 7))
 
 
-    # ==========================================
+    
     # ALGORITHM SELECTION
-    # ==========================================
-
+    
     def choose(self, algorithm):
 
         valid_algorithms = [
@@ -262,18 +259,17 @@ class ChooseAlgorithm(tk.Frame):
                 )
             )
 
-    # ==========================================
+    
     # NAVIGATION
-    # ==========================================
-
+    
     def go_back(self):
 
         if callable(self.on_back):
             self.on_back()
 
-    # ==========================================
+    
     # SOLVE
-    # ==========================================
+    
 
     def solve(self):
 

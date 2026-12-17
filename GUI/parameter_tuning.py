@@ -49,10 +49,7 @@ class ParameterTuning(tk.Frame):
 
         self.build_ui()
 
-    # ==========================================
     # UI
-    # ==========================================
-
     def build_ui(self):
 
         header = tk.Frame(self, bg=BG)
@@ -211,9 +208,7 @@ class ParameterTuning(tk.Frame):
             self.run
         ).pack(side="right", ipadx=16, ipady=6)
 
-    # ==========================================
     # INPUT FIELD
-    # ==========================================
 
     def _field(self, parent, label, variable, row, help_text):
 
@@ -288,9 +283,7 @@ class ParameterTuning(tk.Frame):
                  bg=CARD, wraplength=470, justify="left").grid(
                      row=row, column=2, sticky="w", padx=(0, 12), pady=5)
 
-    # ==========================================
     # BUTTON
-    # ==========================================
 
     def _button(
         self,
@@ -315,18 +308,14 @@ class ParameterTuning(tk.Frame):
             cursor="hand2"
         )
 
-    # ==========================================
     # NAVIGATION
-    # ==========================================
 
     def go_back(self):
 
         if callable(self.on_back):
             self.on_back()
 
-    # ==========================================
     # VALIDATION
-    # ==========================================
 
     def validate_parameters(self):
 
@@ -401,9 +390,7 @@ class ParameterTuning(tk.Frame):
         except ValueError as error:
             raise ValueError(str(error))
 
-    # ==========================================
     # RUN ALGORITHM
-    # ==========================================
 
     def run(self):
 
