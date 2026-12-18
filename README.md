@@ -16,13 +16,18 @@
 ## Table of Contents
 
 - [Overview](#overview)
+- [Problem Formulation](#problem-formulation)
 - [Key Features](#key-features)
 - [Algorithms](#algorithms)
+- [System Architecture](#system-architecture)
 - [Screenshots](#screenshots)
 - [Getting Started](#getting-started)
 - [Usage](#usage)
+- [Predefined Graphs](#predefined-graphs)
 - [Default Parameters](#default-parameters)
+- [Experiments and Analysis](#experiments-and-analysis)
 - [Project Structure](#project-structure)
+- [Limitations and Future Work](#limitations-and-future-work)
 - [Documentation](#documentation)
 - [Teamwork](#teamwork)
 
@@ -34,14 +39,48 @@ The problem is NP-hard and underlies practical tasks such as timetabling, regist
 
 This project implements three solving strategies and provides an interactive environment to run them, visualise their solutions and compare their behaviour on the same graph.
 
+### Objectives
+
+- Solve the problem with an **exact** method, an **evolutionary** method and a **hybrid** method.
+- Study the trade-off between solution quality and execution time.
+- Measure how genetic operators and parameters influence performance.
+- Make the behaviour of each algorithm visible through an interactive interface.
+
+## Problem Formulation
+
+Let `G = (V, E)` be an undirected graph. A **k-colouring** is a function `c : V → {0, …, k−1}`. It is **valid** when:
+
+```
+c(u) ≠ c(v)   for every edge (u, v) ∈ E
+```
+
+The goal is to find the smallest `k` for which a valid colouring exists. All three solvers start at `k = 1` and increase it until they find a valid colouring.
+
+| Element | Representation in this project |
+|---|---|
+| Graph | Vertex count and edge list (adjacency sets for backtracking) |
+| Candidate solution | One colour index per vertex |
+| Conflict | An edge whose two endpoints share a colour |
+| Valid solution | A colouring with zero conflicts |
+
 ## Key Features
 
-- **Flexible graph input:** define a custom graph of up to 100 vertices, or load a predefined graph with 10, 40 or 60 vertices.
-- **Visual results:** view the coloured graph together with the number of colours, execution time and search statistics.
-- **Parameter tuning:** configure each algorithm before running it.
-- **Side-by-side comparison:** compare runs, highlight the best solution and chart execution times.
-- **Convergence analysis:** plot best fitness across generations for the evolutionary algorithms.
-- **Experiments:** repeat runs while varying parameters, selection, crossover, mutation or survivor strategy.
+### Graph Construction
+- Custom graphs of up to **100 vertices**, typed or pasted as an edge list.
+- Three predefined graphs for quick testing.
+- Instant preview with an automatic force-directed layout.
+- Clear messages for invalid formats, out-of-range vertices, self-loops and duplicate edges.
+
+### Solving and Visualisation
+- A configuration page for every algorithm.
+- Coloured graph, number of colours, execution time and algorithm statistics.
+- Every successful result is checked for conflicts before it is displayed.
+
+### Comparison and Analysis
+- A comparison table that keeps each distinct run and avoids duplicate entries.
+- The best solution is chosen by **fewest colours**, then **shortest execution time**.
+- Execution-time chart and best-fitness-by-generation curves.
+- Repeated-run experiments that execute in the background, with tables and plots.
 
 ## Algorithms
 
@@ -53,42 +92,127 @@ This project implements three solving strategies and provides an interactive env
 
 ### Backtracking Search
 
-Tries `k = 1, 2, 3, …` colours until a valid colouring is found, undoing assignments that lead to conflicts. Vertices can be processed in their **original** order or in descending **degree** order. Its worst-case running time grows exponentially with graph size.
+A systematic depth-first search that is guaranteed to find the chromatic number.
+
+```
+for k = 1 to |V|:
+    assign colours to vertices one at a time
+    skip any colour already used by a neighbour
+    if a vertex has no legal colour: backtrack
+    if all vertices are coloured: return k
+```
+
+- **Vertex ordering:** *original*, or *degree* (most connected vertices first), which can expose dead ends earlier.
+- **Statistic reported:** number of search nodes visited.
+- **Cost:** exponential in the worst case, `O(k^|V|)` for each value of `k`.
 
 ### Genetic Algorithm
 
-Each chromosome is a list holding one colour per vertex. Fitness rewards fewer conflicting edges:
+Evolves a population of candidate colourings. Fitness equals `1` only for a conflict-free solution:
 
 ```
 fitness = 1 / (1 + conflicts)
 ```
 
-| Operator | Options |
-|---|---|
-| Selection | Tournament, Roulette Wheel |
-| Crossover | One-point, Two-point, Three-point |
-| Mutation | Random reset, Conflict-directed |
-| Survivor strategy | Elitism, Generational |
+```
+for each k:
+    repeat up to `retries` times:
+        create a random population
+        for each generation:
+            evaluate fitness; stop if a valid colouring exists
+            select parents → crossover → mutate
+            form the next population
+```
+
+| Operator | Option | Behaviour |
+|---|---|---|
+| Selection | Tournament | Picks the fittest of three random individuals |
+| | Roulette Wheel | Picks with probability proportional to fitness |
+| Crossover | One / Two / Three-point | Exchanges segments between two parents |
+| Mutation | Random reset | Reassigns a random different colour to selected vertices |
+| | Conflict-directed | Recolours conflicting vertices with the least conflicting alternative |
+| Survivors | Elitism | Keeps the best of parents and offspring combined |
+| | Generational | Replaces parents with offspring |
 
 ### Memetic Algorithm
 
-Extends the Genetic Algorithm with **local search**. The initial population and every offspring are refined by recolouring conflicting vertices whenever this reduces the number of conflicts.
+Combines the global exploration of evolution with the intensification of **local search**:
+
+1. Generate a random population and improve every individual.
+2. Select, cross over and mutate as in the Genetic Algorithm.
+3. Apply local search to each offspring.
+4. Form the next population using the chosen survivor strategy.
+
+**Local search** visits conflicting vertices in random order and applies the first vertex recolouring that reduces conflicts. It stops at a valid colouring, a local optimum or the step limit. Setting the limit to `0` disables it.
 
 > **Note:** For the Genetic and Memetic algorithms, the reported colour count is the best valid solution found. It is an upper bound on the chromatic number, not a proof of optimality.
+
+## System Architecture
+
+```mermaid
+flowchart TD
+    A[Graph Input] --> B[Algorithm Selection]
+    B --> C[Parameter Configuration]
+    C --> D{Solver}
+    D --> E[Backtracking]
+    D --> F[Genetic Algorithm]
+    D --> G[Memetic Algorithm]
+    E --> H[Validation and Results]
+    F --> H
+    G --> H
+    H --> I[Comparison]
+    I --> J[Performance Charts]
+    I --> K[Experiments]
+```
+
+The application separates concerns into three layers: **algorithms** (solving logic), **core** (presets and metrics) and **GUI** (interaction and visualisation). `main.py` connects the solvers to the interface through a common result format.
 
 ## Screenshots
 
 ### Graph Configuration
-![Graph configuration](Report%20%26%20Diagrams/Diagrams%20%26%20Screens/GUI%20Screens/40%20vertices%20test/Screenshot%202026-12-14%20001817.png)
+Build or load a graph and preview it.
+
+![Graph Configuration](Report%20%26%20Diagrams/Diagrams%20%26%20Screens/GUI%20Screens/40%20vertices%20test/Screenshot%202026-12-14%20001817.png)
+
+### Algorithm Selection
+Choose one of the three solvers.
+
+![Algorithm Selection](Report%20%26%20Diagrams/Diagrams%20%26%20Screens/GUI%20Screens/60%20vertices%20test/Screenshot%202026-12-14%20000417.png)
+
+### Parameter Tuning
+Configure the algorithm before running it.
+
+![Parameter Tuning](Report%20%26%20Diagrams/Diagrams%20%26%20Screens/GUI%20Screens/60%20vertices%20test/Screenshot%202026-12-14%20000509.png)
 
 ### Colouring Result
-![Memetic Algorithm result](Report%20%26%20Diagrams/Diagrams%20%26%20Screens/GUI%20Screens/40%20vertices%20test/Screenshot%202026-12-14%20001911.png)
+A Memetic Algorithm solution with its statistics.
+
+![Colouring Result](Report%20%26%20Diagrams/Diagrams%20%26%20Screens/GUI%20Screens/40%20vertices%20test/Screenshot%202026-12-14%20001911.png)
 
 ### Algorithm Comparison
-![Algorithm comparison](Report%20%26%20Diagrams/Diagrams%20%26%20Screens/GUI%20Screens/60%20vertices%20test/Screenshot%202026-12-14%20000740.png)
+All recorded runs, with the best solution highlighted.
+
+![Algorithm Comparison](Report%20%26%20Diagrams/Diagrams%20%26%20Screens/GUI%20Screens/60%20vertices%20test/Screenshot%202026-12-14%20000740.png)
+
+### Execution Time
+Execution time of each recorded run.
+
+![Execution Time](Report%20%26%20Diagrams/Diagrams%20%26%20Screens/GUI%20Screens/60%20vertices%20test/Screenshot%202026-12-14%20000810.png)
+
+### Genetic Algorithm Performance
+Best fitness across generations.
+
+![Genetic Algorithm Performance](Report%20%26%20Diagrams/Diagrams%20%26%20Screens/GUI%20Screens/60%20vertices%20test/Screenshot%202026-12-14%20000749.png)
+
+### Memetic Algorithm Performance
+Convergence with local search.
+
+![Memetic Algorithm Performance](Report%20%26%20Diagrams/Diagrams%20%26%20Screens/GUI%20Screens/60%20vertices%20test/Screenshot%202026-12-14%20000800.png)
 
 ### Experiments
-![Genetic Algorithm experiments](Report%20%26%20Diagrams/Diagrams%20%26%20Screens/GUI%20Screens/60%20vertices%20test/Screenshot%202026-12-14%20000902.png)
+Repeated runs across different configurations.
+
+![Experiments](Report%20%26%20Diagrams/Diagrams%20%26%20Screens/GUI%20Screens/60%20vertices%20test/Screenshot%202026-12-14%20000902.png)
 
 ## Getting Started
 
@@ -122,6 +246,14 @@ python main.py
 
 Self-loops and duplicate edges are rejected.
 
+## Predefined Graphs
+
+| Preset | Vertices | Edges | Structure |
+|---|:---:|:---:|---|
+| Small | 10 | 15 | Ring with additional chords |
+| Medium | 40 | 120 | Circular graph; each vertex linked at offsets 1, 2 and 5 |
+| Large | 60 | 240 | Circular graph; each vertex linked at offsets 1, 2, 4 and 7 |
+
 ## Default Parameters
 
 | Parameter | Genetic | Memetic |
@@ -133,16 +265,71 @@ Self-loops and duplicate edges are rejected.
 | Retries per colour count | 5 | 5 |
 | Local search steps | — | 35 |
 
+## Experiments and Analysis
+
+After running algorithms on a graph, open **GA Experiments** or **MA Experiments** from the comparison page.
+
+| Experiment | Values compared |
+|---|---|
+| Population size | 10, 20, 50, 100 |
+| Mutation rate | 0.01, 0.05, 0.1, 0.2 |
+| Crossover rate | 0.6, 0.7, 0.8, 0.9 |
+| Maximum generations | 50, 100, 150, 200 |
+| Local search steps *(Memetic only)* | 0, 10, 25, 50 |
+| Parent selection | Tournament, Roulette Wheel |
+| Crossover type | One, Two, Three-point |
+| Mutation type | Random reset, Conflict-directed |
+| Survivor strategy | Elitism, Generational |
+
+The numeric values are suggestions and can be edited in the interface, as can the number of runs per configuration.
+
+**Metrics:** best number of colours, average number of colours, average number of generations and average execution time.
+
+> Evolutionary algorithms are stochastic, so results differ between runs. Compare averages over several runs rather than a single result.
+
 ## Project Structure
 
 ```
-├── main.py                  # Application entry point
-├── Algorithms/              # Backtracking, Genetic, Memetic, local search, experiments
-├── Core/                    # Graph presets and metrics
-├── GUI/                     # Application pages and graph layout
-│   └── Performance/         # Performance and comparison charts
-└── Report & Diagrams/       # Documentation, diagrams, screenshots and references
+├── main.py                          # Entry point; registers the solvers
+├── Algorithms/
+│   ├── Backtracking.py              # Exact solver
+│   ├── genetic_algorithm.py         # Genetic operators and solver
+│   ├── memetic_algorithm.py         # Hybrid solver
+│   ├── local_search.py              # Conflict-reducing improvement
+│   ├── genetic_experiments.py       # GA experiment runner
+│   └── memetic_experiments.py       # MA experiment runner
+├── Core/
+│   ├── graph_presets.py             # Predefined graphs
+│   └── metrics.py                   # Colouring validation and metrics
+├── GUI/
+│   ├── app.py                       # Navigation and execution control
+│   ├── dashboard.py                 # Welcome page
+│   ├── graph_input.py               # Graph creation
+│   ├── graph_layout.py              # Vertex positioning
+│   ├── choose_algorithm.py          # Algorithm selection
+│   ├── parameter_tuning.py          # Algorithm configuration
+│   ├── results.py                   # Result visualisation
+│   ├── comparison.py                # Run comparison
+│   ├── experiments_page.py          # Experiments interface
+│   └── Performance/                 # Performance and timing charts
+└── Report & Diagrams/               # Report, diagrams, screenshots, references
 ```
+
+## Limitations and Future Work
+
+**Current limitations**
+
+- Backtracking may take a very long time on large or dense graphs.
+- Evolutionary methods do not guarantee optimality.
+- Graph size in the interface is limited to 100 vertices.
+- The window can become unresponsive while a long single run is executing.
+
+**Possible extensions**
+
+- Stronger exact strategies, such as DSATUR ordering and symmetry breaking.
+- Running single executions in a background thread, with progress and cancellation.
+- Importing standard benchmark instances (for example DIMACS).
+- Exporting results to CSV.
 
 ## Documentation
 
